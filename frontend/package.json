@@ -9,7 +9,9 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "test:e2e:headed": "playwright test --headed",
+    "test:api": "playwright test --project=backend-api",
+    "test:ui": "playwright test --project=chromium",
+    "test:e2e:headed": "playwright test --project=chromium --headed",
     "test:e2e:report": "playwright show-report"
   },
   "dependencies": {

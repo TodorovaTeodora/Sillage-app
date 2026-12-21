@@ -2,15 +2,16 @@
 
 ## End-to-end tests
 
-Run the Playwright suite with the installed Google Chrome browser:
+Run the complete Playwright suite:
 
 ```powershell
 npm run test:e2e
 ```
 
-Use `npm run test:e2e:headed` to watch the tests in a browser. The suite starts
-the Vite development server automatically and mocks API responses for
-deterministic frontend coverage.
+The suite starts an isolated demo-mode Spring Boot server for real API tests
+and a Vite server for deterministic mocked-API browser tests. Use
+`npm run test:api` or `npm run test:ui` to run one layer, and
+`npm run test:e2e:headed` to watch the UI tests in Google Chrome.
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 

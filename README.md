@@ -73,3 +73,19 @@ $env:MAIL_FROM = 'no-reply@sillage.app'
 - `GET /api/fragrances/facets`
 
 Search parameters: `query`, `manufacturer`, `note`, `fromYear`, and `toYear`.
+
+## Automated tests
+
+Run the Java backend integration tests:
+
+```powershell
+Set-Location backend
+.\mvnw.cmd test
+```
+
+Run the Playwright API and browser tests:
+
+```powershell
+Set-Location frontend
+npm run test:e2e
+```
