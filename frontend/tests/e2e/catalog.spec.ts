@@ -160,3 +160,30 @@ test('asks guests to log in before saving a fragrance', async ({ page }) => {
     'Password must be at least 5 characters and include an uppercase letter and a number.',
   )
 })
+
+test('navigates to and searches the trusted stores directory', async ({ page }) => {
+  await page.getByRole('link', { name: 'Trusted stores' }).click()
+
+  await expect(page).toHaveURL('/trusted-stores')
+  await expect(page.getByRole('heading', {
+    name: 'Trusted cosmetics and fragrance stores',
+  })).toBeVisible()
+  await expect(page.getByText('14 trusted stores', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', {
+    name: 'Visit Parfuim.bg at parfuim.bg',
+  })).toHaveAttribute('href', 'https://parfuim.bg')
+
+  const search = page.getByRole('searchbox', { name: 'Search trusted stores' })
+  await search.fill('douglas')
+  await expect(page.getByText('1 trusted store', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', {
+    name: 'Visit Douglas Bulgaria at douglas.bg',
+  })).toBeVisible()
+
+  await search.fill('')
+  await page.getByRole('tab', { name: 'Stores abroad (10)' }).click()
+  await expect(page.getByText('10 trusted stores', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', {
+    name: 'Visit Agoratopia at agoratopia.com',
+  })).toHaveAttribute('href', 'https://agoratopia.com')
+})

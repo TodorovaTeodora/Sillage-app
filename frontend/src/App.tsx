@@ -6,7 +6,7 @@ import {
   getFragranceMedia,
   getFragrances,
 } from './api'
-import { CloseIcon, HeartIcon, SearchIcon } from './components/Icons'
+import { CloseIcon, HeartIcon, SearchIcon, StoreIcon } from './components/Icons'
 import { AuthControls } from './components/AuthControls'
 import { GeneratedBottleArtwork } from './components/GeneratedBottleArtwork'
 import { MediaAttribution } from './components/MediaAttribution'
@@ -16,6 +16,7 @@ import { WhenToWear } from './components/WhenToWear'
 import { AccountPage } from './components/AccountPage'
 import { CommentsSection } from './components/CommentsSection'
 import { ForgotPasswordPage } from './components/ForgotPasswordPage'
+import { TrustedStoresPage } from './components/TrustedStoresPage'
 import type {
   Fragrance,
   FragranceFacets,
@@ -61,6 +62,9 @@ function AppRoutes() {
   }
   if (/^\/forgot-password\/?$/.test(window.location.pathname)) {
     return <ForgotPasswordPage />
+  }
+  if (/^\/trusted-stores\/?$/.test(window.location.pathname)) {
+    return <TrustedStoresPage />
   }
   return <CatalogApp />
 }
@@ -191,6 +195,10 @@ function CatalogApp() {
             <HeartIcon filled={favorites.size > 0} />
             My collection
             {favorites.size > 0 && <span>{favorites.size}</span>}
+          </a>
+          <a className="nav-stores" href="/trusted-stores">
+            <StoreIcon />
+            Trusted stores
           </a>
           <AuthControls />
         </nav>
@@ -501,6 +509,10 @@ function CollectionPage() {
             <HeartIcon filled />
             My collection
             {favorites.size > 0 && <span>{favorites.size}</span>}
+          </a>
+          <a className="nav-stores" href="/trusted-stores">
+            <StoreIcon />
+            Trusted stores
           </a>
           <AuthControls />
         </nav>
