@@ -63,6 +63,48 @@ class TenMlFragranceProviderTests {
 	}
 
 	@Test
+	void followsSearchCursorsAcrossPages() {
+		server.expect(requestTo(
+						"https://mcp.10ml.com/api/v1/perfumes?limit=20&format=detailed&q=Dior"
+				))
+				.andRespond(withSuccess("""
+						{
+						  "total": 2,
+						  "results": [{
+						    "id": "dior-first",
+						    "name": "First",
+						    "house": "Dior",
+						    "family": "Woody",
+						    "character": "First result.",
+						    "concentration": "EDP"
+						  }],
+						  "next_cursor": "page-2"
+						}
+						""", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(
+						"https://mcp.10ml.com/api/v1/perfumes?limit=20&format=detailed&q=Dior&cursor=page-2"
+				))
+				.andRespond(withSuccess("""
+						{
+						  "total": 2,
+						  "results": [{
+						    "id": "dior-second",
+						    "name": "Second",
+						    "house": "Dior",
+						    "family": "Floral",
+						    "character": "Second result.",
+						    "concentration": "EDT"
+						  }]
+						}
+						""", MediaType.APPLICATION_JSON));
+
+		assertThat(provider.search("Dior"))
+				.extracting("id")
+				.containsExactly("dior-first", "dior-second");
+		server.verify();
+	}
+
+	@Test
 	void mapsDetailedLookupResultsWithMissingYearAndTiers() {
 		server.expect(requestTo(
 						"https://mcp.10ml.com/api/v1/perfumes/example-id?format=detailed"

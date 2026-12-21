@@ -24,7 +24,8 @@ import java.util.Set;
 @ConditionalOnProperty(name = "fragrance.provider", havingValue = "10ml", matchIfMissing = true)
 public class TenMlFragranceProvider implements FragranceProvider {
 
-	private static final int SEARCH_LIMIT = 20;
+	private static final int SEARCH_PAGE_LIMIT = 20;
+	private static final int SEARCH_RESULT_LIMIT = 200;
 	private static final int NOTE_COUNT = 285;
 	private static final int EARLIEST_YEAR = 1700;
 	private static final Map<String, Map<String, String>> NOTE_CORRECTIONS = Map.of(
@@ -33,6 +34,7 @@ public class TenMlFragranceProvider implements FragranceProvider {
 	);
 
 	private final RestClient restClient;
+	private volatile List<Fragrance> cachedCatalog;
 	private volatile FragranceFacets cachedFacets;
 
 	public TenMlFragranceProvider(@Qualifier("tenMlRestClient") RestClient tenMlRestClient) {
@@ -41,28 +43,66 @@ public class TenMlFragranceProvider implements FragranceProvider {
 
 	@Override
 	public List<Fragrance> search(String query) {
+		boolean catalogRequest = query == null || query.isBlank();
+		List<Fragrance> existingCatalog = cachedCatalog;
+		if (catalogRequest && existingCatalog != null) {
+			return existingCatalog;
+		}
+
 		try {
-			TenMlSearchResponse response = restClient.get()
-					.uri(uriBuilder -> {
-						var builder = uriBuilder
-								.path("/api/v1/perfumes")
-								.queryParam("limit", SEARCH_LIMIT)
-								.queryParam("format", "detailed");
-						if (query != null && !query.isBlank()) {
-							builder.queryParam("q", query.trim());
-						}
-						return builder.build();
-					})
-					.retrieve()
-					.body(TenMlSearchResponse.class);
+			List<Fragrance> fragrances = new ArrayList<>(SEARCH_RESULT_LIMIT);
+			Set<String> cursors = new HashSet<>();
+			String cursor = null;
 
-			if (response == null || response.results() == null) {
-				throw new FragranceProviderException("10ML returned an incomplete search response", null);
+			do {
+				String pageCursor = cursor;
+				TenMlSearchResponse response = restClient.get()
+						.uri(uriBuilder -> {
+							var builder = uriBuilder
+									.path("/api/v1/perfumes")
+									.queryParam("limit", SEARCH_PAGE_LIMIT)
+									.queryParam("format", "detailed");
+							if (!catalogRequest) {
+								builder.queryParam("q", query.trim());
+							}
+							if (pageCursor != null && !pageCursor.isBlank()) {
+								builder.queryParam("cursor", pageCursor);
+							}
+							return builder.build();
+						})
+						.retrieve()
+						.body(TenMlSearchResponse.class);
+
+				if (response == null || response.results() == null) {
+					throw new FragranceProviderException(
+							"10ML returned an incomplete search response",
+							null
+					);
+				}
+
+				response.results().stream()
+						.limit(SEARCH_RESULT_LIMIT - fragrances.size())
+						.map(this::mapFragrance)
+						.forEach(fragrances::add);
+
+				cursor = response.nextCursor();
+				if (cursor != null && !cursor.isBlank() && !cursors.add(cursor)) {
+					throw new FragranceProviderException(
+							"10ML returned a repeated perfumes cursor",
+							null
+					);
+				}
+			} while (
+					fragrances.size() < SEARCH_RESULT_LIMIT
+							&& cursor != null
+							&& !cursor.isBlank()
+			);
+
+			List<Fragrance> result = List.copyOf(fragrances);
+			if (catalogRequest) {
+				cachedCatalog = result;
 			}
-
-			return response.results().stream()
-					.map(this::mapFragrance)
-					.toList();
+			return result;
 		} catch (RestClientResponseException exception) {
 			if (exception.getStatusCode().is4xxClientError()) {
 				return List.of();
@@ -221,7 +261,11 @@ public class TenMlFragranceProvider implements FragranceProvider {
 		return new FragranceProviderException("10ML Fragrance Index is unavailable", cause);
 	}
 
-	record TenMlSearchResponse(int total, List<TenMlPerfume> results) {
+	record TenMlSearchResponse(
+			int total,
+			List<TenMlPerfume> results,
+			@JsonProperty("next_cursor") String nextCursor
+	) {
 	}
 
 	record TenMlHouseResponse(

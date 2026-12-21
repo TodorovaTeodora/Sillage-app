@@ -35,6 +35,7 @@ const emptyFilters: FragranceFilters = {
 }
 
 const tones = ['#b26845', '#506b5f', '#8b6a7c', '#9c793a', '#536c86', '#765b43']
+const CARD_IMAGE_LIMIT = 20
 
 function toneFor(id: string) {
   const score = [...id].reduce((total, character) => total + character.charCodeAt(0), 0)
@@ -119,10 +120,11 @@ function CatalogApp() {
   }, [filters, reloadKey])
 
   useEffect(() => {
-    if (fragrances.length === 0) return
+    const imageCandidates = fragrances.slice(0, CARD_IMAGE_LIMIT)
+    if (imageCandidates.length === 0) return
     const controller = new AbortController()
     const timeout = window.setTimeout(() => {
-      getFragranceImages(fragrances, controller.signal)
+      getFragranceImages(imageCandidates, controller.signal)
         .then((result) => {
           setCardImages(result.images)
         })

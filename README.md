@@ -25,7 +25,7 @@ Open `http://localhost:5173`.
 
 ## Data providers
 
-The frontend only talks to the local REST API, while the backend reads through `FragranceProvider`. By default, `TenMlFragranceProvider` fetches up to 20 relevant records per search from the 10ML Fragrance Index and retrieves detailed note pyramids for fragrance pages.
+The frontend only talks to the local REST API, while the backend reads through `FragranceProvider`. By default, `TenMlFragranceProvider` follows the 10ML Fragrance Index cursor pagination to fetch up to 200 relevant records per search and retrieves detailed note pyramids for fragrance pages.
 
 10ML requires visible linked attribution wherever its data appears. The UI includes the required credit:
 
