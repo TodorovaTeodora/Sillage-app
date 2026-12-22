@@ -67,9 +67,7 @@
 }
 
 .nav-favorite svg,
-.nav-stores svg,
-.favorite-button svg,
-.drawer__favorite svg {
+.nav-stores svg {
   width: 18px;
   height: 18px;
 }
@@ -1017,10 +1015,23 @@
   box-shadow: 0 18px 45px rgba(50, 60, 53, 0.08);
 }
 
+.fragrance-card:focus-within {
+  z-index: 5;
+}
+
+.fragrance-card__image-button {
+  width: 100%;
+  padding: 36px 22px 0;
+  border: 0;
+  background: none;
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+}
+
 .fragrance-card__main {
   width: 100%;
-  height: 100%;
-  padding: 36px 22px 26px;
+  padding: 0 22px 26px;
   border: 0;
   background: none;
   display: flex;
@@ -1116,32 +1127,6 @@
   font-size: 8px;
 }
 
-.favorite-button {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 2;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  color: #767d78;
-  cursor: pointer;
-}
-
-.favorite-button:hover {
-  border-color: var(--line);
-  background: #fff;
-}
-
-.favorite-button--active {
-  color: #9c4e47;
-}
-
 .fragrance-card__house,
 .drawer__house {
   color: var(--gold);
@@ -1174,6 +1159,120 @@
   border-top: 1px solid var(--line);
   color: #878b87;
   font: italic 11px/1.3 Georgia, serif;
+}
+
+.collection-selector {
+  width: min(360px, 92%);
+  margin: 0 auto 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.collection-selector--card {
+  width: calc(100% - 24px);
+  margin-top: -1px;
+  margin-bottom: 13px;
+}
+
+.collection-selector--shelf {
+  width: 100%;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  gap: 4px;
+}
+
+.collection-selector__option {
+  min-width: 0;
+  padding: 0 2px 13px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 5px;
+  position: relative;
+  color: #b7b9bd;
+  cursor: pointer;
+  font-size: 10px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.collection-selector__option::before,
+.collection-selector__option::after {
+  content: '';
+  height: 7px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  border-radius: 10px;
+}
+
+.collection-selector__option::before {
+  width: 100%;
+  background: #dfe0e3;
+}
+
+.collection-selector__option::after {
+  width: 0;
+  background: currentColor;
+  transition: width 180ms ease;
+}
+
+.collection-selector__option:hover,
+.collection-selector__option:focus-visible {
+  color: #7e8288;
+}
+
+.collection-selector__option:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.collection-selector__option svg {
+  width: 32px;
+  height: 32px;
+}
+
+.collection-selector__option--have.collection-selector__option--active {
+  color: #10b981;
+}
+
+.collection-selector__option--had.collection-selector__option--active {
+  color: #3b82f6;
+}
+
+.collection-selector__option--want.collection-selector__option--active {
+  color: #f43f5e;
+}
+
+.collection-selector__option--active::after {
+  width: 100%;
+}
+
+.collection-selector--card .collection-selector__option {
+  font-size: 9px;
+}
+
+.collection-selector--card .collection-selector__option svg {
+  width: 27px;
+  height: 27px;
+}
+
+.collection-selector--shelf .collection-selector__option {
+  padding-bottom: 10px;
+  font-size: 7px;
+}
+
+.collection-selector--shelf .collection-selector__option::before,
+.collection-selector--shelf .collection-selector__option::after {
+  height: 5px;
+}
+
+.collection-selector--shelf .collection-selector__option svg {
+  width: 22px;
+  height: 22px;
 }
 
 .fragrance-card--loading {
@@ -1218,8 +1317,7 @@
   color: var(--muted);
 }
 
-.status-card button,
-.drawer__favorite {
+.status-card button {
   min-height: 44px;
   padding: 0 22px;
   border: 1px solid var(--ink);
@@ -1624,6 +1722,88 @@ footer > span {
   text-align: center;
 }
 
+.collection-shelves {
+  display: grid;
+  gap: 52px;
+}
+
+.collection-shelf {
+  --shelf-accent: var(--sage);
+  padding: 26px 20px 0;
+  border: 1px solid rgba(35, 50, 44, 0.12);
+  border-radius: 20px;
+  background: rgba(251, 250, 246, 0.82);
+  box-shadow: 0 18px 50px rgba(55, 48, 38, 0.07);
+}
+
+.collection-shelf--have {
+  --shelf-accent: #10b981;
+}
+
+.collection-shelf--had {
+  --shelf-accent: #3b82f6;
+}
+
+.collection-shelf--want {
+  --shelf-accent: #f43f5e;
+}
+
+.collection-shelf__heading {
+  padding: 0 8px 22px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.collection-shelf__heading > span {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--shelf-accent), transparent 88%);
+  color: var(--shelf-accent);
+}
+
+.collection-shelf__heading svg {
+  width: 25px;
+  height: 25px;
+}
+
+.collection-shelf__heading h2 {
+  margin: 0;
+  font: 28px/1 'Italiana', Georgia, serif;
+  font-weight: 400;
+}
+
+.collection-shelf__heading p {
+  margin: 5px 0 0;
+  color: var(--shelf-accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.collection-shelf__empty {
+  min-height: 155px;
+  padding: 35px 20px 50px;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(
+      to bottom,
+      transparent calc(100% - 25px),
+      #956742 calc(100% - 25px),
+      #b18259 calc(100% - 17px),
+      #754a2e calc(100% - 3px),
+      rgba(51, 35, 25, 0.24) 100%
+    );
+  color: var(--muted);
+  font: italic 14px/1.5 Georgia, serif;
+  text-align: center;
+}
+
 .collection-shelf-grid {
   --shelf-row-height: 370px;
   padding: 0 14px;
@@ -1653,7 +1833,8 @@ footer > span {
   position: relative;
 }
 
-.collection-bottle__link {
+.collection-bottle__image-link,
+.collection-bottle__details-link {
   min-width: 0;
   display: flex;
   align-items: center;
@@ -1664,11 +1845,11 @@ footer > span {
   transition: transform 180ms ease;
 }
 
-.collection-bottle__link:hover {
+.collection-bottle__image-link:hover {
   transform: translateY(-5px);
 }
 
-.collection-bottle__link > span {
+.collection-bottle__details-link > span {
   max-width: 100%;
   overflow: hidden;
   color: var(--gold);
@@ -1680,33 +1861,13 @@ footer > span {
   white-space: nowrap;
 }
 
-.collection-bottle h2 {
+.collection-bottle h3 {
   max-width: 180px;
   margin: 5px 0 0;
   font: 17px/1.15 'Italiana', Georgia, serif;
   font-weight: 400;
   overflow-wrap: anywhere;
   white-space: normal;
-}
-
-.collection-bottle > button {
-  margin-top: 9px;
-  padding: 5px 8px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  border: 0;
-  background: rgba(247, 245, 239, 0.88);
-  color: #9c4e47;
-  cursor: pointer;
-  font-size: 8px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.collection-bottle > button svg {
-  width: 13px;
-  height: 13px;
 }
 
 .data-credit {
@@ -1740,6 +1901,7 @@ footer > span {
   height: 100%;
   display: grid;
   grid-template-columns: 42% 58%;
+  align-items: start;
   background: #fbfaf6;
   position: relative;
   overflow-y: auto;
@@ -1775,12 +1937,17 @@ footer > span {
 }
 
 .drawer__visual {
-  min-height: 100%;
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
   padding: 70px 20px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex-direction: column;
+  position: sticky;
+  top: 0;
+  align-self: start;
   background:
     radial-gradient(circle, color-mix(in srgb, var(--tone), transparent 77%), transparent 58%),
     #efede5;
@@ -1890,20 +2057,6 @@ footer > span {
 .note-tier__empty {
   color: var(--muted);
   font-style: italic;
-}
-
-.drawer__favorite {
-  width: 100%;
-  margin-top: 35px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
-.drawer__favorite--active {
-  border-color: #9c4e47;
-  background: #9c4e47;
 }
 
 .detail-page {
@@ -2835,18 +2988,13 @@ footer > span {
     padding-inline: 2px;
   }
 
-  .collection-bottle h2 {
+  .collection-bottle h3 {
     max-width: 135px;
     font-size: 15px;
   }
 
-  .collection-bottle > button {
-    font-size: 8px;
-  }
-
-  .collection-bottle > button svg {
-    width: 16px;
-    height: 16px;
+  .collection-shelf {
+    padding-inline: 8px;
   }
 
   .catalog-heading {
@@ -2887,7 +3035,11 @@ footer > span {
   }
 
   .fragrance-card__main {
-    padding: 32px 10px 19px;
+    padding: 0 10px 19px;
+  }
+
+  .fragrance-card__image-button {
+    padding: 32px 10px 0;
   }
 
   .fragrance-card__photo {
@@ -2927,9 +3079,22 @@ footer > span {
     font-size: 9px;
   }
 
-  .favorite-button {
-    top: 7px;
-    right: 7px;
+  .collection-selector--card {
+    margin-bottom: 7px;
+  }
+
+  .collection-selector--card {
+    width: calc(100% - 12px);
+    gap: 3px;
+  }
+
+  .collection-selector--card .collection-selector__option {
+    font-size: 7px;
+  }
+
+  .collection-selector--card .collection-selector__option svg {
+    width: 23px;
+    height: 23px;
   }
 
   footer {
@@ -2949,8 +3114,13 @@ footer > span {
   }
 
   .drawer__visual {
+    width: auto;
+    height: auto;
     min-height: 370px;
     padding: 55px 20px 25px;
+    justify-content: center;
+    position: static;
+    align-self: auto;
   }
 
   .fragrance-artwork--display {

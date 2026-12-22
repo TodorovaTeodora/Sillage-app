@@ -6,6 +6,8 @@ import type {
   FragranceMedia,
   AuthUser,
   AccountProfile,
+  CollectionEntry,
+  CollectionStatus,
   FragranceComment,
 } from './types'
 import { getLocalNoteImageUrl } from './localNoteImages'
@@ -134,14 +136,31 @@ async function collectionRequest(
   return response
 }
 
-export async function getCollection(signal?: AbortSignal): Promise<string[]> {
+export async function getCollection(signal?: AbortSignal): Promise<CollectionEntry[]> {
   const response = await collectionRequest('', { signal })
-  const collection = await response.json() as { fragranceIds: string[] }
-  return collection.fragranceIds
+  const collection = await response.json() as {
+    fragranceIds: string[]
+    items?: CollectionEntry[]
+  }
+  return collection.items ?? collection.fragranceIds.map((fragranceId) => ({
+    fragranceId,
+    status: 'HAVE',
+  }))
 }
 
 export async function addToCollection(fragranceId: string): Promise<void> {
   await collectionRequest(`/${encodeURIComponent(fragranceId)}`, { method: 'POST' })
+}
+
+export async function setCollectionStatus(
+  fragranceId: string,
+  status: CollectionStatus,
+): Promise<void> {
+  await collectionRequest(`/${encodeURIComponent(fragranceId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  })
 }
 
 export async function removeFromCollection(fragranceId: string): Promise<void> {

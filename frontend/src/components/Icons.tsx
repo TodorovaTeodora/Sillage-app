@@ -17,6 +17,52 @@ export function HeartIcon({ filled = false }: IconProps) {
   )
 }
 
+export function CheckCircleIcon({ filled = false }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path
+        d="m8 12 2.6 2.6L16.5 9"
+        fill="none"
+        stroke={filled ? '#fff' : 'currentColor'}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  )
+}
+
+export function ClockIcon({ filled = false }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M12 7v5l3 2"
+        fill="none"
+        stroke={filled ? '#fff' : 'currentColor'}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  )
+}
+
 export function SearchIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -43,6 +89,26 @@ export function StoreIcon() {
         stroke="currentColor"
         strokeLinecap="round"
         strokeWidth="1.8"
+      />
+    </svg>
+  )
+}
+
+export function PerfumeIcon({ filled = false }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M9 3h6v4H9zM8 7h8l2.5 4v9H5.5v-9L8 7Z"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+      <path
+        d="M8.5 13.5h7v3h-7z"
+        fill={filled ? '#fbfaf6' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.3"
       />
     </svg>
   )

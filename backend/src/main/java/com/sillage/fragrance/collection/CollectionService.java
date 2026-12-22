@@ -20,20 +20,26 @@ class CollectionService {
 	}
 
 	@Transactional(readOnly = true)
-	List<String> findAll(long userId) {
-		return repository.findAllByUser_IdOrderById(userId).stream()
-				.map(CollectionItem::getFragranceId)
-				.toList();
+	List<CollectionItem> findAll(long userId) {
+		return repository.findAllByUser_IdOrderById(userId);
 	}
 
 	@Transactional
 	void add(long userId, String fragranceId) {
-		if (repository.existsByUser_IdAndFragranceId(userId, fragranceId)) {
+		setStatus(userId, fragranceId, CollectionStatus.HAVE);
+	}
+
+	@Transactional
+	void setStatus(long userId, String fragranceId, CollectionStatus status) {
+		CollectionItem existing = repository.findByUser_IdAndFragranceId(userId, fragranceId)
+				.orElse(null);
+		if (existing != null) {
+			existing.setStatus(status);
 			return;
 		}
 		UserAccount account = authService.findById(userId)
 				.orElseThrow(AuthenticationRequiredException::new);
-		repository.saveAndFlush(new CollectionItem(account, fragranceId));
+		repository.saveAndFlush(new CollectionItem(account, fragranceId, status));
 	}
 
 	@Transactional

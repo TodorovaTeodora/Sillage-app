@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,10 +39,20 @@ class CollectionControllerTests {
 				.andExpect(status().isNoContent());
 		mockMvc.perform(post("/api/collection/dior-sauvage-edp").session(session))
 				.andExpect(status().isNoContent());
+		mockMvc.perform(put("/api/collection/dior-sauvage-edp")
+						.session(session)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"status":"WANT"}
+								"""))
+				.andExpect(status().isNoContent());
 		mockMvc.perform(get("/api/collection").session(session))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.fragranceIds[0]").value("creed-aventus-edp"))
-				.andExpect(jsonPath("$.fragranceIds[1]").value("dior-sauvage-edp"));
+				.andExpect(jsonPath("$.fragranceIds[1]").value("dior-sauvage-edp"))
+				.andExpect(jsonPath("$.items[0].status").value("HAVE"))
+				.andExpect(jsonPath("$.items[1].fragranceId").value("dior-sauvage-edp"))
+				.andExpect(jsonPath("$.items[1].status").value("WANT"));
 
 		mockMvc.perform(delete("/api/collection/creed-aventus-edp").session(session))
 				.andExpect(status().isNoContent());

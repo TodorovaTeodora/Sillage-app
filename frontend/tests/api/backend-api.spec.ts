@@ -58,12 +58,22 @@ test('registers a user and manages the collection through a session', async ({
   expect(savedCollection.ok()).toBe(true)
   expect(await savedCollection.json()).toEqual({
     fragranceIds: ['aventus'],
+    items: [{ fragranceId: 'aventus', status: 'HAVE' }],
+  })
+
+  expect((await request.put('/api/collection/aventus', {
+    data: { status: 'WANT' },
+  })).status()).toBe(204)
+  expect(await (await request.get('/api/collection')).json()).toEqual({
+    fragranceIds: ['aventus'],
+    items: [{ fragranceId: 'aventus', status: 'WANT' }],
   })
 
   expect((await request.delete('/api/collection/aventus')).status()).toBe(204)
   const emptyCollection = await request.get('/api/collection')
   expect(await emptyCollection.json()).toEqual({
     fragranceIds: [],
+    items: [],
   })
 
   expect((await request.post('/api/auth/logout')).status()).toBe(204)

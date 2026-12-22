@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import type { Fragrance } from '../../src/types'
+import type { CollectionEntry, CollectionStatus, Fragrance } from '../../src/types'
 
 const fragrances: Fragrance[] = [
   {
@@ -40,14 +40,52 @@ function json(route: Route, body: unknown, status = 200) {
   })
 }
 
-async function mockApi(page: Page) {
+async function mockApi(
+  page: Page,
+  options: {
+    authenticated?: boolean
+    collection?: CollectionEntry[]
+  } = {},
+) {
+  const collection = [...(options.collection ?? [])]
+
   await page.route('**/api/**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
 
     if (url.pathname === '/api/auth/me') {
+      if (options.authenticated) {
+        await json(route, { email: 'collector@example.com', username: 'Collector' })
+        return
+      }
       await json(route, { detail: 'Not authenticated' }, 401)
       return
+    }
+
+    if (url.pathname === '/api/collection' && request.method() === 'GET') {
+      await json(route, {
+        fragranceIds: collection.map((entry) => entry.fragranceId),
+        items: collection,
+      })
+      return
+    }
+
+    if (url.pathname.startsWith('/api/collection/')) {
+      const fragranceId = decodeURIComponent(url.pathname.split('/').pop() ?? '')
+      const existingIndex = collection.findIndex((entry) => entry.fragranceId === fragranceId)
+      if (request.method() === 'DELETE') {
+        if (existingIndex >= 0) collection.splice(existingIndex, 1)
+        await route.fulfill({ status: 204 })
+        return
+      }
+      if (request.method() === 'PUT') {
+        const body = request.postDataJSON() as { status: CollectionStatus }
+        const entry = { fragranceId, status: body.status }
+        if (existingIndex >= 0) collection[existingIndex] = entry
+        else collection.push(entry)
+        await route.fulfill({ status: 204 })
+        return
+      }
     }
 
     if (url.pathname === '/api/fragrances/facets') {
@@ -76,6 +114,17 @@ async function mockApi(page: Page) {
         return matchesQuery && matchesManufacturer
       })
       await json(route, results)
+      return
+    }
+
+    if (url.pathname.startsWith('/api/fragrances/')) {
+      const fragranceId = decodeURIComponent(url.pathname.split('/').pop() ?? '')
+      const fragrance = fragrances.find((item) => item.id === fragranceId)
+      if (fragrance) {
+        await json(route, fragrance)
+      } else {
+        await json(route, { detail: 'Fragrance not found' }, 404)
+      }
       return
     }
 
@@ -134,20 +183,28 @@ test('opens fragrance details and closes them with Escape', async ({ page }) => 
   await expect(details.getByText('A warm composition that moves from citrus into woods.')).toBeVisible()
   await expect(details.getByRole('heading', { name: 'Note pyramid' })).toBeVisible()
   await expect(details.getByText('Bergamot', { exact: true })).toBeVisible()
+  await expect(details.getByRole('group', {
+    name: 'Your relationship with Noir Atelier',
+  })).toBeVisible()
+  const artworkBox = await details.locator('.drawer__visual .fragrance-artwork').boundingBox()
+  expect(artworkBox?.y).toBeLessThan(150)
 
   await page.keyboard.press('Escape')
   await expect(details).toBeHidden()
 })
 
-test('asks guests to log in before saving a fragrance', async ({ page }) => {
-  await page.getByRole('button', {
-    name: 'Add Noir Atelier to my collection',
-  }).click()
+test('offers have, want, and had choices and asks guests to log in', async ({ page }) => {
+  const selector = page.getByRole('group', {
+    name: 'Your relationship with Noir Atelier',
+  })
+  await expect(selector.getByRole('button', { name: 'Mark Noir Atelier as I have it' })).toBeVisible()
+  await expect(selector.getByRole('button', { name: 'Mark Noir Atelier as I had it' })).toBeVisible()
+  await selector.getByRole('button', { name: 'Mark Noir Atelier as I want it' }).click()
 
   const authDialog = page.getByRole('dialog', { name: 'Welcome back' })
   await expect(authDialog).toBeVisible()
   await expect(authDialog).toContainText(
-    'Please log in or register before adding fragrances to My collection.',
+    'Please log in or register before organizing fragrances in My collection.',
   )
 
   await authDialog.getByRole('tab', { name: 'Register' }).click()
@@ -159,6 +216,32 @@ test('asks guests to log in before saving a fragrance', async ({ page }) => {
   await expect(registrationDialog.getByRole('alert')).toHaveText(
     'Password must be at least 5 characters and include an uppercase letter and a number.',
   )
+})
+
+test('shows separate collection shelves and moves fragrances between them', async ({ page }) => {
+  await page.unroute('**/api/**')
+  await mockApi(page, {
+    authenticated: true,
+    collection: [
+      { fragranceId: 'noir-atelier', status: 'HAVE' },
+      { fragranceId: 'coastal-bloom', status: 'WANT' },
+    ],
+  })
+  await page.goto('/collection')
+
+  const haveShelf = page.locator('.collection-shelf--have')
+  const hadShelf = page.locator('.collection-shelf--had')
+  const wantShelf = page.locator('.collection-shelf--want')
+
+  await expect(haveShelf.getByRole('heading', { name: 'I have it' })).toBeVisible()
+  await expect(hadShelf.getByRole('heading', { name: 'I had it' })).toBeVisible()
+  await expect(wantShelf.getByRole('heading', { name: 'I want it' })).toBeVisible()
+  await expect(haveShelf.getByRole('heading', { name: 'Noir Atelier' })).toBeVisible()
+  await expect(wantShelf.getByRole('heading', { name: 'Coastal Bloom' })).toBeVisible()
+
+  await haveShelf.getByRole('button', { name: 'Mark Noir Atelier as I had it' }).click()
+  await expect(haveShelf.getByRole('heading', { name: 'Noir Atelier' })).toBeHidden()
+  await expect(hadShelf.getByRole('heading', { name: 'Noir Atelier' })).toBeVisible()
 })
 
 test('navigates to and searches the trusted stores directory', async ({ page }) => {

@@ -6,7 +6,14 @@ import {
   getFragranceMedia,
   getFragrances,
 } from './api'
-import { CloseIcon, HeartIcon, SearchIcon, StoreIcon } from './components/Icons'
+import {
+  CheckCircleIcon,
+  ClockIcon,
+  CloseIcon,
+  HeartIcon,
+  SearchIcon,
+  StoreIcon,
+} from './components/Icons'
 import { AuthControls } from './components/AuthControls'
 import { GeneratedBottleArtwork } from './components/GeneratedBottleArtwork'
 import { MediaAttribution } from './components/MediaAttribution'
@@ -15,9 +22,11 @@ import { PerformanceRatings } from './components/PerformanceRatings'
 import { WhenToWear } from './components/WhenToWear'
 import { AccountPage } from './components/AccountPage'
 import { CommentsSection } from './components/CommentsSection'
+import { CollectionSelector } from './components/CollectionSelector'
 import { ForgotPasswordPage } from './components/ForgotPasswordPage'
 import { TrustedStoresPage } from './components/TrustedStoresPage'
 import type {
+  CollectionStatus,
   Fragrance,
   FragranceFacets,
   FragranceFilters,
@@ -36,6 +45,14 @@ const emptyFilters: FragranceFilters = {
 
 const tones = ['#b26845', '#506b5f', '#8b6a7c', '#9c793a', '#536c86', '#765b43']
 const CARD_IMAGE_LIMIT = 20
+const collectionStatusOptions: Array<{
+  status: CollectionStatus
+  label: string
+}> = [
+  { status: 'HAVE', label: 'I have it' },
+  { status: 'HAD', label: 'I had it' },
+  { status: 'WANT', label: 'I want it' },
+]
 
 function toneFor(id: string) {
   const score = [...id].reduce((total, character) => total + character.charCodeAt(0), 0)
@@ -81,7 +98,12 @@ function CatalogApp() {
   const [reloadKey, setReloadKey] = useState(0)
   const [searchFocused, setSearchFocused] = useState(false)
   const [cardImages, setCardImages] = useState<Record<string, MediaAsset>>({})
-  const { favorites, toggleFavorite } = useFavorites()
+  const {
+    favorites,
+    statuses,
+    setFragranceStatus,
+    removeFragrance,
+  } = useFavorites()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -372,7 +394,7 @@ function CatalogApp() {
               {!error && !loading && visibleFragrances.length > 0 && (
                 <div className="fragrance-grid">
                   {visibleFragrances.map((fragrance) => {
-                    const isFavorite = favorites.has(fragrance.id)
+                    const collectionStatus = statuses.get(fragrance.id)
                     return (
                       <article
                         className="fragrance-card"
@@ -380,16 +402,9 @@ function CatalogApp() {
                         style={{ '--tone': toneFor(fragrance.id) } as CSSProperties}
                       >
                         <button
-                          className={`favorite-button${isFavorite ? ' favorite-button--active' : ''}`}
+                          className="fragrance-card__image-button"
                           type="button"
-                          aria-label={`${isFavorite ? 'Remove' : 'Add'} ${fragrance.name} ${isFavorite ? 'from' : 'to'} my collection`}
-                          onClick={() => toggleFavorite(fragrance.id)}
-                        >
-                          <HeartIcon filled={isFavorite} />
-                        </button>
-                        <button
-                          className="fragrance-card__main"
-                          type="button"
+                          aria-label={`View ${fragrance.name} details`}
                           onClick={() => setSelected(fragrance)}
                         >
                           {cardImages[fragrance.id]
@@ -404,6 +419,20 @@ function CatalogApp() {
                               </figure>
                             )
                             : <FragranceFallbackImage fragrance={fragrance} />}
+                        </button>
+                        <CollectionSelector
+                          fragranceName={fragrance.name}
+                          status={collectionStatus}
+                          placement="card"
+                          onChange={(status) => status
+                            ? setFragranceStatus(fragrance.id, status)
+                            : removeFragrance(fragrance.id)}
+                        />
+                        <button
+                          className="fragrance-card__main"
+                          type="button"
+                          onClick={() => setSelected(fragrance)}
+                        >
                           <span className="fragrance-card__house">{fragrance.manufacturer}</span>
                           <h3>{fragrance.name}</h3>
                           <span className="fragrance-card__meta">
@@ -443,9 +472,11 @@ function CatalogApp() {
       {selected && (
         <FragranceDrawer
           fragrance={selected}
-          favorite={favorites.has(selected.id)}
+          status={statuses.get(selected.id)}
           onClose={() => setSelected(null)}
-          onToggleFavorite={() => toggleFavorite(selected.id)}
+          onStatusChange={(status) => status
+            ? setFragranceStatus(selected.id, status)
+            : removeFragrance(selected.id)}
         />
       )}
     </div>
@@ -460,7 +491,13 @@ type CollectionLoadState = {
 
 function CollectionPage() {
   const { user, ready: authReady, openAuth } = useAuth()
-  const { favorites, loading: favoritesLoading, toggleFavorite } = useFavorites()
+  const {
+    favorites,
+    loading: favoritesLoading,
+    statuses,
+    setFragranceStatus,
+    removeFragrance,
+  } = useFavorites()
   const favoriteIds = useMemo(() => [...favorites].sort(), [favorites])
   const favoriteKey = favoriteIds.join('|')
   const [loadState, setLoadState] = useState<CollectionLoadState>({
@@ -525,7 +562,7 @@ function CollectionPage() {
           <span className="section-kicker">Your fragrance wardrobe</span>
           <h1>My collection</h1>
           <p>
-            Every fragrance you save is kept here on your personal shelf.
+            Keep track of fragrances you have, want, or previously owned.
           </p>
         </section>
 
@@ -562,37 +599,82 @@ function CollectionPage() {
                 {loadState.failedCount} saved fragrance could not be loaded.
               </p>
             )}
-            <section className="collection-shelf-grid" aria-label="Saved fragrances">
-              {fragrances.map((fragrance) => (
-                <article
-                  className="collection-bottle"
-                  style={{ '--tone': toneFor(fragrance.id) } as CSSProperties}
-                  key={fragrance.id}
-                >
-                  <a
-                    className="collection-bottle__link"
-                    href={`/fragrances/${encodeURIComponent(fragrance.id)}`}
+            <div className="collection-shelves">
+              {collectionStatusOptions.map((option) => {
+                const shelfFragrances = fragrances.filter(
+                  (fragrance) => statuses.get(fragrance.id) === option.status,
+                )
+                return (
+                  <section
+                    className={`collection-shelf collection-shelf--${option.status.toLowerCase()}`}
+                    aria-labelledby={`collection-${option.status.toLowerCase()}`}
+                    key={option.status}
                   >
-                    <GeneratedBottleArtwork
-                      fragrance={fragrance}
-                      size="shelf"
-                      caption={false}
-                      scene={false}
-                    />
-                    <span>{fragrance.manufacturer}</span>
-                    <h2>{fragrance.name}</h2>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => toggleFavorite(fragrance.id)}
-                    aria-label={`Remove ${fragrance.name} from my collection`}
-                  >
-                    <HeartIcon filled />
-                    Remove
-                  </button>
-                </article>
-              ))}
-            </section>
+                    <header className="collection-shelf__heading">
+                      <span>
+                        {option.status === 'HAVE' && <CheckCircleIcon filled />}
+                        {option.status === 'HAD' && <ClockIcon filled />}
+                        {option.status === 'WANT' && <HeartIcon filled />}
+                      </span>
+                      <div>
+                        <h2 id={`collection-${option.status.toLowerCase()}`}>
+                          {option.label}
+                        </h2>
+                        <p>
+                          {shelfFragrances.length}{' '}
+                          {shelfFragrances.length === 1 ? 'fragrance' : 'fragrances'}
+                        </p>
+                      </div>
+                    </header>
+
+                    {shelfFragrances.length === 0
+                      ? (
+                        <div className="collection-shelf__empty">
+                          No fragrances on this shelf yet.
+                        </div>
+                      )
+                      : (
+                        <div className="collection-shelf-grid">
+                          {shelfFragrances.map((fragrance) => (
+                            <article
+                              className="collection-bottle"
+                              style={{ '--tone': toneFor(fragrance.id) } as CSSProperties}
+                              key={fragrance.id}
+                            >
+                              <a
+                                className="collection-bottle__image-link"
+                                href={`/fragrances/${encodeURIComponent(fragrance.id)}`}
+                              >
+                                <GeneratedBottleArtwork
+                                  fragrance={fragrance}
+                                  size="shelf"
+                                  caption={false}
+                                  scene={false}
+                                />
+                              </a>
+                              <CollectionSelector
+                                fragranceName={fragrance.name}
+                                status={statuses.get(fragrance.id)}
+                                placement="shelf"
+                                onChange={(status) => status
+                                  ? setFragranceStatus(fragrance.id, status)
+                                  : removeFragrance(fragrance.id)}
+                              />
+                              <a
+                                className="collection-bottle__details-link"
+                                href={`/fragrances/${encodeURIComponent(fragrance.id)}`}
+                              >
+                                <span>{fragrance.manufacturer}</span>
+                                <h3>{fragrance.name}</h3>
+                              </a>
+                            </article>
+                          ))}
+                        </div>
+                      )}
+                  </section>
+                )
+              })}
+            </div>
           </>
         )}
       </main>
@@ -612,16 +694,16 @@ function FragranceFallbackImage({
 
 type DrawerProps = {
   fragrance: Fragrance
-  favorite: boolean
+  status?: CollectionStatus
   onClose: () => void
-  onToggleFavorite: () => void
+  onStatusChange: (status: CollectionStatus | null) => void | Promise<void>
 }
 
 function FragranceDrawer({
   fragrance,
-  favorite,
+  status,
   onClose,
-  onToggleFavorite,
+  onStatusChange,
 }: DrawerProps) {
   const [media, setMedia] = useState<FragranceMedia | null>(null)
 
@@ -652,6 +734,11 @@ function FragranceDrawer({
         </button>
         <div className="drawer__visual">
           <GeneratedBottleArtwork fragrance={fragrance} size="display" caption={false} />
+          <CollectionSelector
+            fragranceName={fragrance.name}
+            status={status}
+            onChange={onStatusChange}
+          />
           <span>{fragrance.family}</span>
         </div>
         <div className="drawer__content">
@@ -674,14 +761,6 @@ function FragranceDrawer({
               noteImages={media?.noteImages}
             />
           </div>
-          <button
-            className={`drawer__favorite${favorite ? ' drawer__favorite--active' : ''}`}
-            type="button"
-            onClick={onToggleFavorite}
-          >
-            <HeartIcon filled={favorite} />
-            {favorite ? 'Saved to my collection' : 'Save to my collection'}
-          </button>
         </div>
       </section>
     </div>
@@ -692,7 +771,7 @@ function FragrancePage({ fragranceId }: { fragranceId: string }) {
   const [fragrance, setFragrance] = useState<Fragrance | null>(null)
   const [media, setMedia] = useState<FragranceMedia | null>(null)
   const [error, setError] = useState('')
-  const { favorites, toggleFavorite } = useFavorites()
+  const { statuses, setFragranceStatus, removeFragrance } = useFavorites()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -763,6 +842,13 @@ function FragrancePage({ fragranceId }: { fragranceId: string }) {
                 </figure>
               )
               : <FragranceFallbackImage fragrance={fragrance} large />}
+            <CollectionSelector
+              fragranceName={fragrance.name}
+              status={statuses.get(fragrance.id)}
+              onChange={(status) => status
+                ? setFragranceStatus(fragrance.id, status)
+                : removeFragrance(fragrance.id)}
+            />
             <span>{fragrance.family}</span>
             </section>
             <article className="detail-page__content">
@@ -785,14 +871,6 @@ function FragrancePage({ fragranceId }: { fragranceId: string }) {
                 noteImages={media?.noteImages}
               />
             </div>
-            <button
-              className={`drawer__favorite${favorites.has(fragrance.id) ? ' drawer__favorite--active' : ''}`}
-              type="button"
-              onClick={() => toggleFavorite(fragrance.id)}
-            >
-              <HeartIcon filled={favorites.has(fragrance.id)} />
-              {favorites.has(fragrance.id) ? 'Saved to my collection' : 'Save to my collection'}
-            </button>
             <a
               className="detail-page__credit data-credit"
               href="https://10ml.com/perfume-api"

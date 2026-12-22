@@ -29,6 +29,13 @@ export type FragranceFilters = {
   manufacturers: string[]
 }
 
+export type CollectionStatus = 'HAVE' | 'WANT' | 'HAD'
+
+export type CollectionEntry = {
+  fragranceId: string
+  status: CollectionStatus
+}
+
 export type AuthUser = {
   email: string
   username: string | null

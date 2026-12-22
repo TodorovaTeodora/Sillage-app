@@ -3,6 +3,8 @@ package com.sillage.fragrance.collection;
 import com.sillage.fragrance.auth.UserAccount;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -33,15 +35,33 @@ class CollectionItem {
 	@Column(name = "fragrance_id", nullable = false, length = 160)
 	private String fragranceId;
 
+	@Enumerated(EnumType.STRING)
+	@Column(
+			name = "status",
+			nullable = false,
+			length = 16,
+			columnDefinition = "varchar(16) default 'HAVE'"
+	)
+	private CollectionStatus status = CollectionStatus.HAVE;
+
 	protected CollectionItem() {
 	}
 
-	CollectionItem(UserAccount user, String fragranceId) {
+	CollectionItem(UserAccount user, String fragranceId, CollectionStatus status) {
 		this.user = user;
 		this.fragranceId = fragranceId;
+		this.status = status;
 	}
 
 	String getFragranceId() {
 		return fragranceId;
+	}
+
+	CollectionStatus getStatus() {
+		return status == null ? CollectionStatus.HAVE : status;
+	}
+
+	void setStatus(CollectionStatus status) {
+		this.status = status;
 	}
 }
