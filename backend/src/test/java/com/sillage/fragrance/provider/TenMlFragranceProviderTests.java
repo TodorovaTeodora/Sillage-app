@@ -210,7 +210,15 @@ class TenMlFragranceProviderTests {
 						"""
 								{
 								  "total": 249,
-								  "houses": [{"name": "Lattafa"}],
+								  "houses": [{
+								    "id": "lattafa",
+								    "name": "Lattafa",
+								    "country": "United Arab Emirates",
+								    "type": "middle-eastern",
+								    "founded": 1992,
+								    "perfumes_in_index": 255,
+								    "known_for": ["Khamrah", "Yara"]
+								  }],
 								  "next_cursor": "next-page"
 								}
 								""",
@@ -231,6 +239,14 @@ class TenMlFragranceProviderTests {
 		assertThat(provider.facets().manufacturerCount()).isEqualTo(249);
 		assertThat(provider.facets().noteCount()).isEqualTo(285);
 		assertThat(provider.facets().manufacturers()).containsExactly("Chanel", "Lattafa");
+		assertThat(provider.facets().designers())
+				.filteredOn(designer -> designer.name().equals("Lattafa"))
+				.singleElement()
+				.satisfies(designer -> {
+					assertThat(designer.country()).isEqualTo("United Arab Emirates");
+					assertThat(designer.perfumeCount()).isEqualTo(255);
+					assertThat(designer.knownFor()).containsExactly("Khamrah", "Yara");
+				});
 		server.verify();
 	}
 }

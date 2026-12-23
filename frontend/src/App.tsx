@@ -10,6 +10,7 @@ import {
   CheckCircleIcon,
   ClockIcon,
   CloseIcon,
+  DesignersIcon,
   HeartIcon,
   SearchIcon,
   StoreIcon,
@@ -25,6 +26,10 @@ import { CommentsSection } from './components/CommentsSection'
 import { CollectionSelector } from './components/CollectionSelector'
 import { ForgotPasswordPage } from './components/ForgotPasswordPage'
 import { TrustedStoresPage } from './components/TrustedStoresPage'
+import {
+  DesignerFragrancesPage,
+  DesignersPage,
+} from './components/DesignersPage'
 import type {
   CollectionStatus,
   Fragrance,
@@ -71,6 +76,13 @@ function AppRoutes() {
   const detailMatch = window.location.pathname.match(/^\/fragrances\/([^/]+)\/?$/)
   if (detailMatch) {
     return <FragrancePage fragranceId={decodeURIComponent(detailMatch[1])} />
+  }
+  const designerMatch = window.location.pathname.match(/^\/designers\/([^/]+)\/?$/)
+  if (designerMatch) {
+    return <DesignerFragrancesPage designerName={decodeURIComponent(designerMatch[1])} />
+  }
+  if (/^\/designers\/?$/.test(window.location.pathname)) {
+    return <DesignersPage />
   }
   if (/^\/collection\/?$/.test(window.location.pathname)) {
     return <CollectionPage />
@@ -215,6 +227,10 @@ function CatalogApp() {
         </a>
         <nav aria-label="Primary navigation">
           <a href="/#discover">Discover</a>
+          <a className="nav-designers" href="/designers">
+            <DesignersIcon />
+            Designers
+          </a>
           <a className="nav-favorite" href="/collection">
             <HeartIcon filled={favorites.size > 0} />
             My collection
@@ -544,6 +560,10 @@ function CollectionPage() {
         </a>
         <nav aria-label="Primary navigation">
           <a href="/#discover">Discover</a>
+          <a className="nav-designers" href="/designers">
+            <DesignersIcon />
+            Designers
+          </a>
           <a className="nav-favorite nav-favorite--active" href="/collection" aria-current="page">
             <HeartIcon filled />
             My collection

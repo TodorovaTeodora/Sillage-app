@@ -114,6 +114,21 @@ export function PerfumeIcon({ filled = false }: IconProps) {
   )
 }
 
+export function DesignersIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M5 5.5h14v13H5zM8 5.5V3h8v2.5M8.5 10h7M8.5 13.5h5"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+    </svg>
+  )
+}
+
 export function ShieldCheckIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AuthControls } from './AuthControls'
 import {
   ArrowUpRightIcon,
+  DesignersIcon,
   HeartIcon,
   SearchIcon,
   ShieldCheckIcon,
@@ -138,6 +139,10 @@ export function TrustedStoresPage() {
         </a>
         <nav aria-label="Primary navigation">
           <a href="/#discover">Discover</a>
+          <a className="nav-designers" href="/designers">
+            <DesignersIcon />
+            Designers
+          </a>
           <a className="nav-favorite" href="/collection">
             <HeartIcon />
             My collection

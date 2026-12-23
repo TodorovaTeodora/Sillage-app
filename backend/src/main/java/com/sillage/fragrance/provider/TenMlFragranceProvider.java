@@ -1,6 +1,7 @@
 package com.sillage.fragrance.provider;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.sillage.fragrance.model.Designer;
 import com.sillage.fragrance.model.Fragrance;
 import com.sillage.fragrance.model.FragranceFacets;
 import com.sillage.fragrance.model.NotePyramid;
@@ -19,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 
 @Component
 @ConditionalOnProperty(name = "fragrance.provider", havingValue = "10ml", matchIfMissing = true)
@@ -153,7 +155,7 @@ public class TenMlFragranceProvider implements FragranceProvider {
 					.uri("/api/v1/perfumes?limit=1")
 					.retrieve()
 					.body(TenMlSearchResponse.class);
-			List<String> manufacturers = new ArrayList<>();
+			Map<String, Designer> designersByName = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 			Set<String> cursors = new HashSet<>();
 			String cursor = null;
 			int manufacturerCount = 0;
@@ -176,9 +178,19 @@ public class TenMlFragranceProvider implements FragranceProvider {
 				}
 				manufacturerCount = houses.total();
 				houses.houses().stream()
-						.map(TenMlHouse::name)
-						.filter(name -> name != null && !name.isBlank())
-						.forEach(manufacturers::add);
+						.filter(house -> house.name() != null && !house.name().isBlank())
+						.forEach(house -> designersByName.putIfAbsent(
+								house.name(),
+								new Designer(
+										house.id(),
+										house.name(),
+										house.country(),
+										house.type(),
+										house.founded(),
+										house.perfumesInIndex() == null ? 0 : house.perfumesInIndex(),
+										house.knownFor() == null ? List.of() : house.knownFor()
+								)
+						));
 				cursor = houses.nextCursor();
 				if (cursor != null && !cursor.isBlank() && !cursors.add(cursor)) {
 					throw new FragranceProviderException("10ML returned a repeated houses cursor", null);
@@ -195,10 +207,8 @@ public class TenMlFragranceProvider implements FragranceProvider {
 					EARLIEST_YEAR,
 					Year.now().getValue(),
 					perfumes.total(),
-					manufacturers.stream()
-							.distinct()
-							.sorted(String.CASE_INSENSITIVE_ORDER)
-							.toList()
+					List.copyOf(designersByName.keySet()),
+					List.copyOf(designersByName.values())
 			);
 			cachedFacets = facets;
 			return facets;
@@ -275,7 +285,15 @@ public class TenMlFragranceProvider implements FragranceProvider {
 	) {
 	}
 
-	record TenMlHouse(String name) {
+	record TenMlHouse(
+			String id,
+			String name,
+			String country,
+			String type,
+			Integer founded,
+			@JsonProperty("perfumes_in_index") Integer perfumesInIndex,
+			@JsonProperty("known_for") List<String> knownFor
+	) {
 	}
 
 	record TenMlLookupResponse(boolean found, boolean exact, TenMlPerfume perfume) {

@@ -31,7 +31,9 @@ class FragranceControllerTests {
 				.andExpect(jsonPath("$.manufacturerCount").value(12))
 				.andExpect(jsonPath("$.earliestYear").value(1925))
 				.andExpect(jsonPath("$.latestYear").value(2019))
-				.andExpect(jsonPath("$.manufacturers[0]").value("Chanel"));
+				.andExpect(jsonPath("$.manufacturers[0]").value("Chanel"))
+				.andExpect(jsonPath("$.designers[0].name").value("Chanel"))
+				.andExpect(jsonPath("$.designers[0].perfumeCount").value(1));
 	}
 
 	@Test

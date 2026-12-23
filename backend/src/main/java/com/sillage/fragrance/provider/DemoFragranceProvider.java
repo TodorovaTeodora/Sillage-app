@@ -1,5 +1,6 @@
 package com.sillage.fragrance.provider;
 
+import com.sillage.fragrance.model.Designer;
 import com.sillage.fragrance.model.Fragrance;
 import com.sillage.fragrance.model.FragranceFacets;
 import com.sillage.fragrance.model.NotePyramid;
@@ -9,7 +10,9 @@ import org.springframework.stereotype.Component;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Component
 @ConditionalOnProperty(name = "fragrance.provider", havingValue = "demo")
@@ -123,6 +126,11 @@ public class DemoFragranceProvider implements FragranceProvider {
 
 	@Override
 	public FragranceFacets facets() {
+		Map<String, Long> perfumeCounts = fragrances.stream()
+				.collect(Collectors.groupingBy(
+						Fragrance::manufacturer,
+						Collectors.counting()
+				));
 		int manufacturerCount = (int) fragrances.stream()
 				.map(Fragrance::manufacturer)
 				.distinct()
@@ -151,6 +159,25 @@ public class DemoFragranceProvider implements FragranceProvider {
 						.map(Fragrance::manufacturer)
 						.distinct()
 						.sorted(String.CASE_INSENSITIVE_ORDER)
+						.toList(),
+				perfumeCounts.entrySet().stream()
+						.map(entry -> new Designer(
+								entry.getKey()
+										.toLowerCase(Locale.ROOT)
+										.replaceAll("[^a-z0-9]+", "-")
+										.replaceAll("(^-|-$)", ""),
+								entry.getKey(),
+								null,
+								null,
+								null,
+								entry.getValue().intValue(),
+								fragrances.stream()
+										.filter(fragrance -> fragrance.manufacturer().equals(entry.getKey()))
+										.map(Fragrance::name)
+										.limit(4)
+										.toList()
+						))
+						.sorted(Comparator.comparing(Designer::name, String.CASE_INSENSITIVE_ORDER))
 						.toList()
 		);
 	}

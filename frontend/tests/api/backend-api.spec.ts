@@ -3,14 +3,21 @@ import { expect, test } from '@playwright/test'
 test('returns and filters the demo fragrance catalog', async ({ request }) => {
   const facetsResponse = await request.get('/api/fragrances/facets')
   expect(facetsResponse.ok()).toBe(true)
-  expect(await facetsResponse.json()).toEqual({
+  expect(await facetsResponse.json()).toEqual(expect.objectContaining({
     manufacturerCount: 12,
     noteCount: expect.any(Number),
     earliestYear: 1925,
     latestYear: 2019,
     totalCount: 12,
     manufacturers: expect.arrayContaining(['Creed', 'Dior', 'Tom Ford']),
-  })
+    designers: expect.arrayContaining([
+      expect.objectContaining({
+        name: 'Dior',
+        perfumeCount: 1,
+        knownFor: ['Sauvage'],
+      }),
+    ]),
+  }))
 
   const searchResponse = await request.get('/api/fragrances', {
     params: {

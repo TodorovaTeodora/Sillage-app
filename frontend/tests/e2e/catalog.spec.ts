@@ -96,6 +96,26 @@ async function mockApi(
         latestYear: 2023,
         totalCount: fragrances.length,
         manufacturers: ['Blue House', 'Maison Aurora'],
+        designers: [
+          {
+            id: 'blue-house',
+            name: 'Blue House',
+            country: 'France',
+            type: 'designer',
+            founded: 1998,
+            perfumeCount: 1,
+            knownFor: ['Coastal Bloom'],
+          },
+          {
+            id: 'maison-aurora',
+            name: 'Maison Aurora',
+            country: 'Italy',
+            type: 'niche',
+            founded: 2015,
+            perfumeCount: 1,
+            knownFor: ['Noir Atelier'],
+          },
+        ],
       })
       return
     }
@@ -269,4 +289,30 @@ test('navigates to and searches the trusted stores directory', async ({ page }) 
   await expect(page.getByRole('link', {
     name: 'Visit Agoratopia at agoratopia.com',
   })).toHaveAttribute('href', 'https://agoratopia.com')
+})
+
+test('browses designers and opens a brand perfume list', async ({ page }) => {
+  await page.getByRole('link', { name: 'Designers' }).click()
+
+  await expect(page).toHaveURL('/designers')
+  await expect(page.getByRole('heading', {
+    name: 'Perfume designers',
+    exact: true,
+  })).toBeVisible()
+  await expect(page.locator('.designer-card')).toHaveCount(2)
+
+  const search = page.getByRole('searchbox', { name: 'Search perfume designers' })
+  await search.fill('Maison')
+  await expect(page.locator('.designer-card')).toHaveCount(1)
+
+  await page.locator('.designer-card').filter({ hasText: 'Maison Aurora' }).click()
+  await expect(page).toHaveURL('/designers/Maison%20Aurora')
+  await expect(page.getByRole('heading', {
+    name: 'Perfumes by Maison Aurora',
+  })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Noir Atelier' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Coastal Bloom' })).toBeHidden()
+
+  await page.getByRole('link', { name: 'Open Noir Atelier' }).click()
+  await expect(page).toHaveURL('/fragrances/noir-atelier')
 })

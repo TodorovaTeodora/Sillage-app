@@ -8,7 +8,7 @@ import {
 import { useAuth } from '../auth-context'
 import type { AccountProfile } from '../types'
 import { AuthControls } from './AuthControls'
-import { HeartIcon, StoreIcon } from './Icons'
+import { DesignersIcon, HeartIcon, StoreIcon } from './Icons'
 
 const PASSWORD_PATTERN = /^(?=.*[A-Z])(?=.*\d).{5,}$/
 const PASSWORD_MESSAGE =
@@ -121,6 +121,10 @@ export function AccountPage() {
         </a>
         <nav aria-label="Primary navigation">
           <a href="/#discover">Discover</a>
+          <a className="nav-designers" href="/designers">
+            <DesignersIcon />
+            Designers
+          </a>
           <a className="nav-favorite" href="/collection">
             <HeartIcon />
             My collection

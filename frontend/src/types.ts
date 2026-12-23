@@ -15,6 +15,16 @@ export type Fragrance = {
   pyramid: NotePyramid
 }
 
+export type Designer = {
+  id: string
+  name: string
+  country: string | null
+  type: string | null
+  founded: number | null
+  perfumeCount: number
+  knownFor: string[]
+}
+
 export type FragranceFacets = {
   manufacturerCount: number
   noteCount: number
@@ -22,6 +32,7 @@ export type FragranceFacets = {
   latestYear: number
   totalCount: number
   manufacturers: string[]
+  designers: Designer[]
 }
 
 export type FragranceFilters = {

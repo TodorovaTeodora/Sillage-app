@@ -8,6 +8,7 @@ public record FragranceFacets(
 		int earliestYear,
 		int latestYear,
 		int totalCount,
-		List<String> manufacturers
+		List<String> manufacturers,
+		List<Designer> designers
 ) {
 }
