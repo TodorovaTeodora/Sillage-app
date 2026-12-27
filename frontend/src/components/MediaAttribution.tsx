@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n'
 import type { MediaAsset } from '../types'
 
 type Props = {
@@ -6,9 +7,10 @@ type Props = {
 }
 
 export function MediaAttribution({ asset, className = '' }: Props) {
+  const { t } = useI18n()
   return (
     <span className={`media-attribution ${className}`.trim()}>
-      Image:{' '}
+      {t('media.image')}{' '}
       <a href={asset.sourcePageUrl} target="_blank" rel="noopener noreferrer">
         {asset.author}
       </a>

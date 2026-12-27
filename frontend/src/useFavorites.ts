@@ -6,6 +6,7 @@ import {
   setCollectionStatus,
 } from './api'
 import { useAuth } from './auth-context'
+import { useI18n } from './i18n'
 import type { CollectionStatus } from './types'
 
 const EMPTY_STATUSES = new Map<string, CollectionStatus>()
@@ -17,6 +18,7 @@ type FavoritesState = {
 
 export function useFavorites() {
   const { user, ready, openAuth, setUser } = useAuth()
+  const { t } = useI18n()
   const [state, setState] = useState<FavoritesState>({
     owner: '',
     statuses: EMPTY_STATUSES,
@@ -33,12 +35,12 @@ export function useFavorites() {
       }))
       .catch((requestError: Error) => {
         if (requestError.name !== 'AbortError') {
-          window.alert(requestError.message || 'Unable to load My collection')
+          window.alert(requestError.message || t('collection.loadError'))
           setState({ owner: user.email, statuses: EMPTY_STATUSES })
         }
       })
     return () => controller.abort()
-  }, [ready, user])
+  }, [ready, t, user])
 
   const statuses =
     user && state.owner === user.email ? state.statuses : EMPTY_STATUSES
@@ -48,7 +50,7 @@ export function useFavorites() {
   function requireLogin() {
     openAuth(
       'login',
-      'Please log in or register before organizing fragrances in My collection.',
+      t('auth.collectionRequired'),
     )
   }
 
@@ -76,7 +78,7 @@ export function useFavorites() {
       window.alert(
         requestError instanceof Error
           ? requestError.message
-          : 'Unable to update this fragrance',
+          : t('collection.updateError'),
       )
     }
   }
@@ -105,7 +107,7 @@ export function useFavorites() {
       window.alert(
         requestError instanceof Error
           ? requestError.message
-          : 'Unable to remove this fragrance',
+          : t('collection.removeError'),
       )
     }
   }

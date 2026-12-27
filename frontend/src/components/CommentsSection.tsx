@@ -7,6 +7,7 @@ import {
   updateFragranceComment,
 } from '../api'
 import { useAuth } from '../auth-context'
+import { pluralKey, useI18n, type Language } from '../i18n'
 import type { FragranceComment } from '../types'
 
 const EMOJIS = ['❤️', '😍', '✨', '🌸', '🍋', '🌹', '🌙', '🔥']
@@ -17,8 +18,8 @@ type CommentsState = {
   error: string
 }
 
-function formattedDate(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
+function formattedDate(value: string, language: Language) {
+  return new Intl.DateTimeFormat(language, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -27,6 +28,7 @@ function formattedDate(value: string) {
 
 export function CommentsSection({ fragranceId }: { fragranceId: string }) {
   const { user, setUser, openAuth } = useAuth()
+  const { language, t } = useI18n()
   const [state, setState] = useState<CommentsState>({
     key: '',
     comments: [],
@@ -57,7 +59,7 @@ export function CommentsSection({ fragranceId }: { fragranceId: string }) {
   }, [commentsKey, fragranceId])
 
   function requireLogin() {
-    openAuth('login', 'Please log in or register to join the fragrance discussion.')
+    openAuth('login', t('auth.commentsRequired'))
   }
 
   function handleRequestError(requestError: unknown) {
@@ -67,7 +69,7 @@ export function CommentsSection({ fragranceId }: { fragranceId: string }) {
       return
     }
     setFormError(
-      requestError instanceof Error ? requestError.message : 'Unable to update the comment',
+      requestError instanceof Error ? requestError.message : t('comments.updateError'),
     )
   }
 
@@ -116,7 +118,7 @@ export function CommentsSection({ fragranceId }: { fragranceId: string }) {
   }
 
   async function removeComment(commentId: number) {
-    if (!window.confirm('Delete this comment?')) return
+    if (!window.confirm(t('comments.deleteConfirm'))) return
     setSubmitting(true)
     setFormError('')
     try {
@@ -134,11 +136,11 @@ export function CommentsSection({ fragranceId }: { fragranceId: string }) {
 
   function emojiBar(append: (emoji: string) => void) {
     return (
-      <div className="comments__emoji-bar" aria-label="Add an emoji">
+      <div className="comments__emoji-bar" aria-label={t('comments.emojiBar')}>
         {EMOJIS.map((emoji) => (
           <button
             type="button"
-            aria-label={`Add ${emoji}`}
+            aria-label={t('comments.addEmoji', { emoji })}
             onClick={() => append(emoji)}
             key={emoji}
           >
@@ -153,44 +155,50 @@ export function CommentsSection({ fragranceId }: { fragranceId: string }) {
     <section className="comments">
       <div className="comments__heading">
         <div>
-          <span className="section-kicker">Community</span>
-          <h2>Fragrance comments</h2>
+          <span className="section-kicker">{t('comments.community')}</span>
+          <h2>{t('comments.title')}</h2>
         </div>
-        <span>{state.comments.length} {state.comments.length === 1 ? 'comment' : 'comments'}</span>
+        <span>
+          {t(pluralKey(
+            state.comments.length,
+            'comments.count.one',
+            'comments.count.other',
+          ), { count: state.comments.length })}
+        </span>
       </div>
 
       {user ? (
         <form className="comments__composer" onSubmit={submitComment}>
-          <label htmlFor="new-comment">Share your experience</label>
+          <label htmlFor="new-comment">{t('comments.share')}</label>
           <textarea
             id="new-comment"
             value={draft}
             maxLength={1000}
-            placeholder="How does this fragrance wear on you?"
+            placeholder={t('comments.placeholder')}
             onChange={(event) => setDraft(event.target.value)}
           />
           <div className="comments__composer-footer">
             {emojiBar((emoji) => setDraft((current) => `${current}${emoji}`))}
             <span>{draft.length}/1000</span>
             <button type="submit" disabled={submitting || !draft.trim()}>
-              Post comment
+              {t('comments.post')}
             </button>
           </div>
         </form>
       ) : (
         <div className="comments__login">
-          <p>Log in to write a comment and join the discussion.</p>
-          <button type="button" onClick={requireLogin}>Log in to comment</button>
+          <p>{t('comments.loginText')}</p>
+          <button type="button" onClick={requireLogin}>{t('comments.loginButton')}</button>
         </div>
       )}
 
       {formError && <p className="comments__error" role="alert">{formError}</p>}
-      {loading && <p className="comments__status">Loading comments...</p>}
+      {loading && <p className="comments__status">{t('comments.loading')}</p>}
       {!loading && state.error && (
         <p className="comments__error" role="alert">{state.error}</p>
       )}
       {!loading && !state.error && state.comments.length === 0 && (
-        <p className="comments__status">Be the first to share your thoughts.</p>
+        <p className="comments__status">{t('comments.empty')}</p>
       )}
 
       {!loading && state.comments.length > 0 && (
@@ -204,8 +212,8 @@ export function CommentsSection({ fragranceId }: { fragranceId: string }) {
                 <div>
                   <strong>{comment.author}</strong>
                   <small>
-                    {formattedDate(comment.createdAt)}
-                    {comment.updatedAt !== comment.createdAt && ' · Edited'}
+                    {formattedDate(comment.createdAt, language)}
+                    {comment.updatedAt !== comment.createdAt && ` · ${t('comments.edited')}`}
                   </small>
                 </div>
               </header>
@@ -215,7 +223,7 @@ export function CommentsSection({ fragranceId }: { fragranceId: string }) {
                   <textarea
                     value={editText}
                     maxLength={1000}
-                    aria-label="Edit comment"
+                    aria-label={t('comments.editLabel')}
                     onChange={(event) => setEditText(event.target.value)}
                   />
                   {emojiBar((emoji) => setEditText((current) => `${current}${emoji}`))}
@@ -225,7 +233,7 @@ export function CommentsSection({ fragranceId }: { fragranceId: string }) {
                       disabled={submitting || !editText.trim()}
                       onClick={() => void saveEdit(comment.id)}
                     >
-                      Save
+                      {t('common.save')}
                     </button>
                     <button
                       type="button"
@@ -234,7 +242,7 @@ export function CommentsSection({ fragranceId }: { fragranceId: string }) {
                         setEditText('')
                       }}
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </button>
                   </div>
                 </div>
@@ -251,14 +259,14 @@ export function CommentsSection({ fragranceId }: { fragranceId: string }) {
                       setEditText(comment.content)
                     }}
                   >
-                    Edit
+                    {t('common.edit')}
                   </button>
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => void removeComment(comment.id)}
                   >
-                    Delete
+                    {t('common.delete')}
                   </button>
                 </div>
               )}

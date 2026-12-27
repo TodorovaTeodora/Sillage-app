@@ -41,7 +41,7 @@
 .site-header nav {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: clamp(10px, 2vw, 32px);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -50,6 +50,29 @@
 
 .site-header nav a {
   text-decoration: none;
+}
+
+.language-switcher {
+  display: inline-flex;
+}
+
+.language-switcher select {
+  min-height: 34px;
+  padding: 0 24px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.language-switcher select:hover,
+.language-switcher select:focus-visible {
+  border-color: var(--ink);
 }
 
 .nav-designers,
@@ -3229,6 +3252,18 @@ footer > span {
     gap: 8px;
   }
 
+  .nav-designers,
+  .nav-favorite,
+  .nav-stores {
+    gap: 3px;
+    font-size: 0;
+  }
+
+  .nav-favorite > span {
+    margin-left: 1px;
+    font-size: 10px;
+  }
+
   .auth-controls__account small {
     display: none;
   }
@@ -3236,6 +3271,12 @@ footer > span {
   .auth-trigger {
     min-height: 32px;
     padding: 0 9px;
+    font-size: 9px;
+  }
+
+  .language-switcher select {
+    min-height: 32px;
+    padding-left: 7px;
     font-size: 9px;
   }
 

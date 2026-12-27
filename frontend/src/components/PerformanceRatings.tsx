@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { useI18n, type TranslationKey } from '../i18n'
 
 type Metric = 'longevity' | 'sillage'
 
@@ -9,9 +10,22 @@ type Ratings = {
 
 const STORAGE_KEY = 'sillage-performance-ratings'
 
-const scales: Record<Metric, string[]> = {
-  longevity: ['No vote', 'Very weak', 'Weak', 'Moderate', 'Long lasting', 'Eternal'],
-  sillage: ['No vote', 'Intimate', 'Moderate', 'Strong', 'Enormous'],
+const scales: Record<Metric, TranslationKey[]> = {
+  longevity: [
+    'performance.noVote',
+    'performance.veryWeak',
+    'performance.weak',
+    'performance.moderate',
+    'performance.longLasting',
+    'performance.eternal',
+  ],
+  sillage: [
+    'performance.noVote',
+    'performance.intimate',
+    'performance.moderate',
+    'performance.strong',
+    'performance.enormous',
+  ],
 }
 
 function readRatings(fragranceId: string): Ratings {
@@ -70,6 +84,7 @@ function PerformanceIcon({ metric }: { metric: Metric }) {
 }
 
 export function PerformanceRatings({ fragranceId }: { fragranceId: string }) {
+  const { t } = useI18n()
   const [ratings, setRatings] = useState<Ratings>(
     () => readRatings(fragranceId),
   )
@@ -83,18 +98,23 @@ export function PerformanceRatings({ fragranceId }: { fragranceId: string }) {
   }
 
   return (
-    <section className="performance-ratings" aria-label="Fragrance performance">
+    <section className="performance-ratings" aria-label={t('performance.label')}>
       {(Object.keys(scales) as Metric[]).map((metric) => {
-        const labels = scales[metric]
+        const labels = scales[metric].map((key) => t(key))
         const value = ratings[metric]
         const progress = `${(value / (labels.length - 1)) * 100}%`
+        const metricLabel = t(
+          metric === 'longevity'
+            ? 'performance.longevity'
+            : 'performance.sillage',
+        )
         return (
           <div className="performance-rating" key={metric}>
             <header>
               <span className="performance-rating__icon">
                 <PerformanceIcon metric={metric} />
               </span>
-              <h2>{metric}</h2>
+              <h2>{metricLabel}</h2>
             </header>
             <strong>{labels[value]}</strong>
             <input
@@ -103,7 +123,7 @@ export function PerformanceRatings({ fragranceId }: { fragranceId: string }) {
               max={labels.length - 1}
               step="1"
               value={value}
-              aria-label={`${metric} rating`}
+              aria-label={t('performance.rating', { metric: metricLabel })}
               aria-valuetext={labels[value]}
               onChange={(event) => update(metric, Number(event.target.value))}
               style={{ '--rating-progress': progress } as CSSProperties}

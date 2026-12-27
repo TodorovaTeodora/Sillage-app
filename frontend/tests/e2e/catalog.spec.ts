@@ -194,6 +194,26 @@ test('searches and filters the fragrance catalog', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Noir Atelier', level: 3 })).toBeHidden()
 })
 
+test('switches between all supported languages and remembers the selection', async ({ page }) => {
+  const language = page.locator('.language-switcher select')
+
+  await language.selectOption('de')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+  await expect(page.getByRole('heading', { name: 'Beliebte Düfte' })).toBeVisible()
+
+  await language.selectOption('fr')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(page.getByRole('heading', { name: 'Parfums populaires' })).toBeVisible()
+
+  await language.selectOption('bg')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bg')
+  await expect(page.getByRole('heading', { name: 'Популярни аромати' })).toBeVisible()
+
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bg')
+  await expect(page.getByRole('heading', { name: 'Популярни аромати' })).toBeVisible()
+})
+
 test('opens fragrance details and closes them with Escape', async ({ page }) => {
   const fragranceCard = page.locator('article').filter({ hasText: 'Noir Atelier' })
   await fragranceCard.getByRole('button').last().click()

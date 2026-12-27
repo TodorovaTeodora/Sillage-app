@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useI18n } from '../i18n'
 import type { Fragrance } from '../types'
 
 type ArtworkSize = 'card' | 'display' | 'large' | 'shelf'
@@ -213,6 +214,7 @@ export function GeneratedBottleArtwork({
   caption = true,
   scene = true,
 }: GeneratedBottleArtworkProps) {
+  const { t } = useI18n()
   const design = createDesign(fragrance)
   const reactId = useId().replace(/:/g, '')
   const bodyPath = bottleShapes[design.shape]
@@ -220,7 +222,11 @@ export function GeneratedBottleArtwork({
 
   return (
     <figure className={`fragrance-artwork fragrance-artwork--${size}`}>
-      <svg viewBox="0 0 240 300" role="img" aria-label={`Generated illustration inspired by ${name}`}>
+      <svg
+        viewBox="0 0 240 300"
+        role="img"
+        aria-label={t('artwork.generatedLabel', { name })}
+      >
         <defs>
           <linearGradient id={`glass-${reactId}`} x1="0" x2="1" y1="0" y2="1">
             <stop offset="0" stopColor="#fff" stopOpacity="0.82" />
@@ -270,7 +276,7 @@ export function GeneratedBottleArtwork({
         </g>
         <path d="M77 249 Q120 257 163 249" fill="none" stroke="#fff" strokeOpacity="0.38" strokeWidth="2" />
       </svg>
-      {caption && <figcaption>Generated fragrance interpretation</figcaption>}
+      {caption && <figcaption>{t('artwork.caption')}</figcaption>}
     </figure>
   )
 }

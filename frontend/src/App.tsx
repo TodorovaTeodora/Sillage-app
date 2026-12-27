@@ -41,6 +41,8 @@ import type {
 import { useFavorites } from './useFavorites'
 import { AuthProvider } from './AuthContext'
 import { useAuth } from './auth-context'
+import { I18nProvider, pluralKey, useI18n } from './i18n'
+import { LanguageSwitcher } from './components/LanguageSwitcher'
 import './App.css'
 
 const emptyFilters: FragranceFilters = {
@@ -50,14 +52,7 @@ const emptyFilters: FragranceFilters = {
 
 const tones = ['#b26845', '#506b5f', '#8b6a7c', '#9c793a', '#536c86', '#765b43']
 const CARD_IMAGE_LIMIT = 20
-const collectionStatusOptions: Array<{
-  status: CollectionStatus
-  label: string
-}> = [
-  { status: 'HAVE', label: 'I have it' },
-  { status: 'HAD', label: 'I had it' },
-  { status: 'WANT', label: 'I want it' },
-]
+const collectionStatuses: CollectionStatus[] = ['HAVE', 'HAD', 'WANT']
 
 function toneFor(id: string) {
   const score = [...id].reduce((total, character) => total + character.charCodeAt(0), 0)
@@ -66,9 +61,11 @@ function toneFor(id: string) {
 
 function App() {
   return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <I18nProvider>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </I18nProvider>
   )
 }
 
@@ -100,6 +97,7 @@ function AppRoutes() {
 }
 
 function CatalogApp() {
+  const { t } = useI18n()
   const [filters, setFilters] = useState<FragranceFilters>(emptyFilters)
   const [fragrances, setFragrances] = useState<Fragrance[]>([])
   const [facets, setFacets] = useState<FragranceFacets | null>(null)
@@ -221,37 +219,35 @@ function CatalogApp() {
   return (
     <div className="app-shell">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="Sillage home">
+        <a className="brand" href="/" aria-label={t('common.sillageHome')}>
           <span className="brand__mark">S</span>
           <span className="brand__name">Sillage</span>
         </a>
-        <nav aria-label="Primary navigation">
-          <a href="/#discover">Discover</a>
+        <nav aria-label={t('common.primaryNavigation')}>
+          <a href="/#discover">{t('nav.discover')}</a>
           <a className="nav-designers" href="/designers">
             <DesignersIcon />
-            Designers
+            {t('nav.designers')}
           </a>
           <a className="nav-favorite" href="/collection">
             <HeartIcon filled={favorites.size > 0} />
-            My collection
+            {t('nav.collection')}
             {favorites.size > 0 && <span>{favorites.size}</span>}
           </a>
           <a className="nav-stores" href="/trusted-stores">
             <StoreIcon />
-            Trusted stores
+            {t('nav.stores')}
           </a>
+          <LanguageSwitcher />
           <AuthControls />
         </nav>
       </header>
 
       <main>
         <section className="hero-section">
-          <div className="hero-section__eyebrow">The fragrance archive</div>
-          <h1>Sillage helps you find and store your favorite scents</h1>
-          <p>
-            Search iconic fragrances by name or perfume house, then explore
-            every layer of their composition.
-          </p>
+          <div className="hero-section__eyebrow">{t('catalog.archiveKicker')}</div>
+          <h1>{t('catalog.heroTitle')}</h1>
+          <p>{t('catalog.heroText')}</p>
           <div
             className="hero-search-wrap"
             onBlur={(event) => {
@@ -263,12 +259,12 @@ function CatalogApp() {
             <div className="hero-search">
               <SearchIcon />
               <label className="sr-only" htmlFor="fragrance-search">
-                Search by fragrance or perfume house
+                {t('catalog.searchLabel')}
               </label>
               <input
                 id="fragrance-search"
                 type="search"
-                placeholder="Search a fragrance or perfume house..."
+                placeholder={t('catalog.searchPlaceholder')}
                 value={filters.query}
                 aria-autocomplete="list"
                 aria-controls="fragrance-suggestions"
@@ -285,14 +281,14 @@ function CatalogApp() {
                   setSearchFocused(false)
                 }}
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
             {searchFocused && filters.query.trim() && (
               <div className="search-suggestions" id="fragrance-suggestions" role="listbox">
-                {loading && <p>Searching the archive...</p>}
+                {loading && <p>{t('catalog.searching')}</p>}
                 {!loading && filters.query.trim().length === 1 && (
-                  <p>Type at least 2 characters to search.</p>
+                  <p>{t('catalog.typeMore')}</p>
                 )}
                 {!loading && searchSuggestions.map((fragrance) => (
                   <a
@@ -312,47 +308,53 @@ function CatalogApp() {
                         {fragrance.year !== null && ` / ${fragrance.year}`}
                       </small>
                     </span>
-                    <i>Open</i>
+                    <i>{t('catalog.open')}</i>
                   </a>
                 ))}
                 {!loading && filters.query.trim().length >= 2 && searchSuggestions.length === 0 && (
-                  <p>No fragrance or perfume house matches that search.</p>
+                  <p>{t('catalog.noSearchMatches')}</p>
                 )}
               </div>
             )}
           </div>
-          <div className="hero-stats" aria-label="Catalog summary">
-            <span><strong>{facets?.totalCount ?? '--'}</strong> curated scents</span>
-            <span><strong>{facets?.manufacturerCount ?? '--'}</strong> perfume houses</span>
-            <span><strong>{facets?.noteCount ?? '--'}</strong> distinct notes</span>
+          <div className="hero-stats" aria-label={t('catalog.summary')}>
+            <span><strong>{facets?.totalCount ?? '--'}</strong> {t('catalog.scents')}</span>
+            <span><strong>{facets?.manufacturerCount ?? '--'}</strong> {t('catalog.houses')}</span>
+            <span><strong>{facets?.noteCount ?? '--'}</strong> {t('catalog.notes')}</span>
           </div>
         </section>
 
         <section className="catalog" id="discover">
           <div className="catalog-heading">
             <div>
-              <span className="section-kicker">Browse the collection</span>
-              <h2>Popular scents</h2>
+              <span className="section-kicker">{t('catalog.browseKicker')}</span>
+              <h2>{t('catalog.popular')}</h2>
             </div>
-            <p>{visibleFragrances.length} {visibleFragrances.length === 1 ? 'result' : 'results'}</p>
+            <p>
+              {t(pluralKey(
+                visibleFragrances.length,
+                'catalog.result.one',
+                'catalog.result.other',
+              ), { count: visibleFragrances.length })}
+            </p>
           </div>
 
           <div className="catalog-layout">
-            <aside className="filters" aria-label="Fragrance filters">
+            <aside className="filters" aria-label={t('catalog.filters')}>
               <div className="filters__heading">
-                <h3>Refine</h3>
+                <h3>{t('catalog.refine')}</h3>
                 {(activeFilterCount > 0 || favoritesOnly) && (
-                  <button type="button" onClick={clearFilters}>Clear all</button>
+                  <button type="button" onClick={clearFilters}>{t('catalog.clearAll')}</button>
                 )}
               </div>
 
               <fieldset className="brand-filter">
-                <legend>Brand</legend>
+                <legend>{t('catalog.brand')}</legend>
                 <details>
                   <summary>
                     {filters.manufacturers.length > 0
-                      ? `${filters.manufacturers.length} selected`
-                      : 'Select brands'}
+                      ? t('catalog.selected', { count: filters.manufacturers.length })
+                      : t('catalog.selectBrands')}
                   </summary>
                   <div className="brand-filter__options">
                     {(facets?.manufacturers ?? []).map((manufacturer) => (
@@ -375,23 +377,23 @@ function CatalogApp() {
                   checked={favoritesOnly}
                   onChange={(event) => setFavoritesOnly(event.target.checked)}
                 />
-                <span><HeartIcon filled={favoritesOnly} /> My collection only</span>
+                <span><HeartIcon filled={favoritesOnly} /> {t('catalog.collectionOnly')}</span>
               </label>
             </aside>
 
             <div className="results">
               {error && (
                 <div className="status-card status-card--error">
-                  <h3>The archive could not be reached</h3>
+                  <h3>{t('catalog.unavailableTitle')}</h3>
                   <p>{error}</p>
                   <button type="button" onClick={() => setReloadKey((key) => key + 1)}>
-                    Try again
+                    {t('catalog.tryAgain')}
                   </button>
                 </div>
               )}
 
               {!error && loading && (
-                <div className="fragrance-grid" aria-label="Loading fragrances">
+                <div className="fragrance-grid" aria-label={t('catalog.loading')}>
                   {[0, 1, 2, 3, 4, 5].map((item) => (
                     <div className="fragrance-card fragrance-card--loading" key={item} />
                   ))}
@@ -401,9 +403,9 @@ function CatalogApp() {
               {!error && !loading && visibleFragrances.length === 0 && (
                 <div className="status-card">
                   <span className="status-card__mark">S</span>
-                  <h3>No matching fragrances</h3>
-                  <p>Try another brand or remove one of your filters.</p>
-                  <button type="button" onClick={clearFilters}>Reset filters</button>
+                  <h3>{t('catalog.noMatches')}</h3>
+                  <p>{t('catalog.noMatchesText')}</p>
+                  <button type="button" onClick={clearFilters}>{t('catalog.resetFilters')}</button>
                 </div>
               )}
 
@@ -420,7 +422,7 @@ function CatalogApp() {
                         <button
                           className="fragrance-card__image-button"
                           type="button"
-                          aria-label={`View ${fragrance.name} details`}
+                          aria-label={t('catalog.viewDetails', { name: fragrance.name })}
                           onClick={() => setSelected(fragrance)}
                         >
                           {cardImages[fragrance.id]
@@ -474,14 +476,14 @@ function CatalogApp() {
           <span className="brand__mark">S</span>
           <span className="brand__name">Sillage</span>
         </a>
-        <p>Built around a replaceable fragrance data provider.</p>
+        <p>{t('catalog.footerText')}</p>
         <a
           className="data-credit"
           href="https://10ml.com/perfume-api"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Data: 10ML Fragrance Index
+          {t('common.dataCredit')}
         </a>
       </footer>
 
@@ -506,6 +508,7 @@ type CollectionLoadState = {
 }
 
 function CollectionPage() {
+  const { t } = useI18n()
   const { user, ready: authReady, openAuth } = useAuth()
   const {
     favorites,
@@ -523,8 +526,8 @@ function CollectionPage() {
   })
 
   useEffect(() => {
-    document.title = 'My collection | Sillage'
-  }, [])
+    document.title = t('collection.pageTitle')
+  }, [t])
 
   useEffect(() => {
     if (!favoriteKey) return
@@ -554,45 +557,44 @@ function CollectionPage() {
   return (
     <div className="app-shell collection-page">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="Sillage home">
+        <a className="brand" href="/" aria-label={t('common.sillageHome')}>
           <span className="brand__mark">S</span>
           <span className="brand__name">Sillage</span>
         </a>
-        <nav aria-label="Primary navigation">
-          <a href="/#discover">Discover</a>
+        <nav aria-label={t('common.primaryNavigation')}>
+          <a href="/#discover">{t('nav.discover')}</a>
           <a className="nav-designers" href="/designers">
             <DesignersIcon />
-            Designers
+            {t('nav.designers')}
           </a>
           <a className="nav-favorite nav-favorite--active" href="/collection" aria-current="page">
             <HeartIcon filled />
-            My collection
+            {t('nav.collection')}
             {favorites.size > 0 && <span>{favorites.size}</span>}
           </a>
           <a className="nav-stores" href="/trusted-stores">
             <StoreIcon />
-            Trusted stores
+            {t('nav.stores')}
           </a>
+          <LanguageSwitcher />
           <AuthControls />
         </nav>
       </header>
 
       <main className="collection-page__main">
         <section className="collection-page__heading">
-          <span className="section-kicker">Your fragrance wardrobe</span>
-          <h1>My collection</h1>
-          <p>
-            Keep track of fragrances you have, want, or previously owned.
-          </p>
+          <span className="section-kicker">{t('collection.kicker')}</span>
+          <h1>{t('collection.title')}</h1>
+          <p>{t('collection.description')}</p>
         </section>
 
         {authReady && !user && (
           <section className="collection-empty">
             <span className="status-card__mark">S</span>
-            <h2>Log in to view your collection</h2>
-            <p>Your saved fragrances are securely linked to your Sillage account.</p>
+            <h2>{t('collection.loginTitle')}</h2>
+            <p>{t('collection.loginText')}</p>
             <button type="button" onClick={() => openAuth('login')}>
-              Log in
+              {t('auth.login')}
             </button>
           </section>
         )}
@@ -600,14 +602,14 @@ function CollectionPage() {
         {user && !favoritesLoading && favoriteKey === '' && (
           <section className="collection-empty">
             <span className="status-card__mark">S</span>
-            <h2>Your shelf is waiting</h2>
-            <p>Save fragrances from the archive to build your collection.</p>
-            <a href="/#discover">Discover fragrances</a>
+            <h2>{t('collection.emptyTitle')}</h2>
+            <p>{t('collection.emptyText')}</p>
+            <a href="/#discover">{t('collection.discover')}</a>
           </section>
         )}
 
         {user && loading && (
-          <div className="collection-loading" aria-label="Loading collection">
+          <div className="collection-loading" aria-label={t('collection.loading')}>
             {[0, 1, 2].map((item) => <span key={item} />)}
           </div>
         )}
@@ -616,33 +618,47 @@ function CollectionPage() {
           <>
             {loadState.failedCount > 0 && (
               <p className="collection-warning">
-                {loadState.failedCount} saved fragrance could not be loaded.
+                {t(pluralKey(
+                  loadState.failedCount,
+                  'collection.loadWarning.one',
+                  'collection.loadWarning.other',
+                ), { count: loadState.failedCount })}
               </p>
             )}
             <div className="collection-shelves">
-              {collectionStatusOptions.map((option) => {
+              {collectionStatuses.map((statusOption) => {
+                const label = t(
+                  statusOption === 'HAVE'
+                    ? 'collection.have'
+                    : statusOption === 'HAD'
+                      ? 'collection.had'
+                      : 'collection.want',
+                )
                 const shelfFragrances = fragrances.filter(
-                  (fragrance) => statuses.get(fragrance.id) === option.status,
+                  (fragrance) => statuses.get(fragrance.id) === statusOption,
                 )
                 return (
                   <section
-                    className={`collection-shelf collection-shelf--${option.status.toLowerCase()}`}
-                    aria-labelledby={`collection-${option.status.toLowerCase()}`}
-                    key={option.status}
+                    className={`collection-shelf collection-shelf--${statusOption.toLowerCase()}`}
+                    aria-labelledby={`collection-${statusOption.toLowerCase()}`}
+                    key={statusOption}
                   >
                     <header className="collection-shelf__heading">
                       <span>
-                        {option.status === 'HAVE' && <CheckCircleIcon filled />}
-                        {option.status === 'HAD' && <ClockIcon filled />}
-                        {option.status === 'WANT' && <HeartIcon filled />}
+                        {statusOption === 'HAVE' && <CheckCircleIcon filled />}
+                        {statusOption === 'HAD' && <ClockIcon filled />}
+                        {statusOption === 'WANT' && <HeartIcon filled />}
                       </span>
                       <div>
-                        <h2 id={`collection-${option.status.toLowerCase()}`}>
-                          {option.label}
+                        <h2 id={`collection-${statusOption.toLowerCase()}`}>
+                          {label}
                         </h2>
                         <p>
-                          {shelfFragrances.length}{' '}
-                          {shelfFragrances.length === 1 ? 'fragrance' : 'fragrances'}
+                          {t(pluralKey(
+                            shelfFragrances.length,
+                            'collection.fragrance.one',
+                            'collection.fragrance.other',
+                          ), { count: shelfFragrances.length })}
                         </p>
                       </div>
                     </header>
@@ -650,7 +666,7 @@ function CollectionPage() {
                     {shelfFragrances.length === 0
                       ? (
                         <div className="collection-shelf__empty">
-                          No fragrances on this shelf yet.
+                          {t('collection.emptyShelf')}
                         </div>
                       )
                       : (
@@ -725,6 +741,7 @@ function FragranceDrawer({
   onClose,
   onStatusChange,
 }: DrawerProps) {
+  const { t } = useI18n()
   const [media, setMedia] = useState<FragranceMedia | null>(null)
 
   useEffect(() => {
@@ -749,7 +766,7 @@ function FragranceDrawer({
         onMouseDown={(event) => event.stopPropagation()}
         style={{ '--tone': toneFor(fragrance.id) } as CSSProperties}
       >
-        <button className="drawer__close" type="button" onClick={onClose} aria-label="Close details">
+        <button className="drawer__close" type="button" onClick={onClose} aria-label={t('detail.close')}>
           <CloseIcon />
         </button>
         <div className="drawer__visual">
@@ -766,16 +783,16 @@ function FragranceDrawer({
           <h2 id="fragrance-title">{fragrance.name}</h2>
           <div className="drawer__meta">
             {fragrance.year !== null && (
-              <span><small>Released</small>{fragrance.year}</span>
+              <span><small>{t('detail.released')}</small>{fragrance.year}</span>
             )}
-            <span><small>Concentration</small>{fragrance.concentration}</span>
+            <span><small>{t('detail.concentration')}</small>{fragrance.concentration}</span>
           </div>
           <p className="drawer__description">{fragrance.description}</p>
           <WhenToWear fragranceId={fragrance.id} />
           <PerformanceRatings fragranceId={fragrance.id} />
           <div className="drawer__pyramid">
-            <span className="section-kicker">The composition</span>
-            <h3>Note pyramid</h3>
+            <span className="section-kicker">{t('detail.composition')}</span>
+            <h3>{t('detail.notePyramid')}</h3>
             <NotePyramid
               pyramid={fragrance.pyramid}
               noteImages={media?.noteImages}
@@ -788,6 +805,7 @@ function FragranceDrawer({
 }
 
 function FragrancePage({ fragranceId }: { fragranceId: string }) {
+  const { t } = useI18n()
   const [fragrance, setFragrance] = useState<Fragrance | null>(null)
   const [media, setMedia] = useState<FragranceMedia | null>(null)
   const [error, setError] = useState('')
@@ -818,12 +836,13 @@ function FragrancePage({ fragranceId }: { fragranceId: string }) {
   return (
     <div className="app-shell detail-page">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="Sillage home">
+        <a className="brand" href="/" aria-label={t('common.sillageHome')}>
           <span className="brand__mark">S</span>
           <span className="brand__name">Sillage</span>
         </a>
         <div className="detail-page__actions">
-          <a className="detail-page__back" href="/">Back to the archive</a>
+          <a className="detail-page__back" href="/">{t('detail.back')}</a>
+          <LanguageSwitcher />
           <AuthControls />
         </div>
       </header>
@@ -831,9 +850,9 @@ function FragrancePage({ fragranceId }: { fragranceId: string }) {
       {error && (
         <main className="detail-page__status">
           <div className="status-card status-card--error">
-            <h1>Fragrance not found</h1>
+            <h1>{t('detail.notFound')}</h1>
             <p>{error}</p>
-            <a href="/">Return to the fragrance library</a>
+            <a href="/">{t('detail.return')}</a>
           </div>
         </main>
       )}
@@ -876,16 +895,16 @@ function FragrancePage({ fragranceId }: { fragranceId: string }) {
             <h1>{fragrance.name}</h1>
             <div className="drawer__meta">
               {fragrance.year !== null && (
-                <span><small>Released</small>{fragrance.year}</span>
+                <span><small>{t('detail.released')}</small>{fragrance.year}</span>
               )}
-              <span><small>Concentration</small>{fragrance.concentration}</span>
+              <span><small>{t('detail.concentration')}</small>{fragrance.concentration}</span>
             </div>
             <p className="drawer__description">{fragrance.description}</p>
             <WhenToWear fragranceId={fragrance.id} />
             <PerformanceRatings fragranceId={fragrance.id} />
             <div className="drawer__pyramid">
-              <span className="section-kicker">The composition</span>
-              <h2>Note pyramid</h2>
+              <span className="section-kicker">{t('detail.composition')}</span>
+              <h2>{t('detail.notePyramid')}</h2>
               <NotePyramid
                 pyramid={fragrance.pyramid}
                 noteImages={media?.noteImages}
@@ -897,7 +916,7 @@ function FragrancePage({ fragranceId }: { fragranceId: string }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Data: 10ML Fragrance Index
+              {t('common.dataCredit')}
             </a>
             </article>
           </main>

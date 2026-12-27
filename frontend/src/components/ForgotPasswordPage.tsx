@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { requestPasswordReset, resetPassword } from '../api'
 import { useAuth } from '../auth-context'
+import { useI18n } from '../i18n'
 import { AuthControls } from './AuthControls'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
 const PASSWORD_PATTERN = /^(?=.*[A-Z])(?=.*\d).{5,}$/
-const PASSWORD_MESSAGE =
-  'Password must be at least 5 characters and include an uppercase letter and a number.'
 
 type ResetStage = 'request' | 'reset' | 'success'
 
 export function ForgotPasswordPage() {
   const { openAuth } = useAuth()
+  const { t } = useI18n()
   const [stage, setStage] = useState<ResetStage>('request')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -29,7 +30,7 @@ export function ForgotPasswordPage() {
       setStage('reset')
     } catch (requestError) {
       setError(
-        requestError instanceof Error ? requestError.message : 'Unable to send a reset code',
+        requestError instanceof Error ? requestError.message : t('forgot.sentError'),
       )
     } finally {
       setSubmitting(false)
@@ -39,7 +40,7 @@ export function ForgotPasswordPage() {
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!PASSWORD_PATTERN.test(newPassword)) {
-      setError(PASSWORD_MESSAGE)
+      setError(t('auth.passwordRules'))
       return
     }
     setSubmitting(true)
@@ -47,12 +48,12 @@ export function ForgotPasswordPage() {
     try {
       await resetPassword(email, code, newPassword)
       setStage('success')
-      setMessage('Your password has been reset. You can now log in.')
+      setMessage(t('forgot.success'))
       setCode('')
       setNewPassword('')
     } catch (requestError) {
       setError(
-        requestError instanceof Error ? requestError.message : 'Unable to reset your password',
+        requestError instanceof Error ? requestError.message : t('forgot.resetError'),
       )
     } finally {
       setSubmitting(false)
@@ -62,24 +63,27 @@ export function ForgotPasswordPage() {
   return (
     <div className="app-shell forgot-password-page">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="Sillage home">
+        <a className="brand" href="/" aria-label={t('common.sillageHome')}>
           <span className="brand__mark">S</span>
           <span className="brand__name">Sillage</span>
         </a>
-        <AuthControls />
+        <div className="detail-page__actions">
+          <LanguageSwitcher />
+          <AuthControls />
+        </div>
       </header>
 
       <main className="forgot-password-page__main">
         <section className="forgot-password-card">
-          <span className="section-kicker">Account recovery</span>
-          <h1>Forgot Password</h1>
+          <span className="section-kicker">{t('forgot.kicker')}</span>
+          <h1>{t('forgot.title')}</h1>
 
           {stage === 'request' && (
             <>
-              <p>Enter your account email and we will send you a six-digit reset code.</p>
+              <p>{t('forgot.instructions')}</p>
               <form onSubmit={sendCode}>
                 <label>
-                  <span>Email</span>
+                  <span>{t('auth.email')}</span>
                   <input
                     type="email"
                     value={email}
@@ -91,7 +95,7 @@ export function ForgotPasswordPage() {
                 </label>
                 {error && <p className="forgot-password-card__error" role="alert">{error}</p>}
                 <button type="submit" disabled={submitting}>
-                  {submitting ? 'Sending...' : 'Send reset code'}
+                  {submitting ? t('forgot.sending') : t('forgot.sendCode')}
                 </button>
               </form>
             </>
@@ -102,11 +106,11 @@ export function ForgotPasswordPage() {
               <p>{message}</p>
               <form onSubmit={changePassword}>
                 <label>
-                  <span>Email</span>
+                  <span>{t('auth.email')}</span>
                   <input type="email" value={email} disabled />
                 </label>
                 <label>
-                  <span>Six-digit code</span>
+                  <span>{t('forgot.code')}</span>
                   <input
                     type="text"
                     value={code}
@@ -120,7 +124,7 @@ export function ForgotPasswordPage() {
                   />
                 </label>
                 <label>
-                  <span>New password</span>
+                  <span>{t('account.newPassword')}</span>
                   <input
                     type="password"
                     value={newPassword}
@@ -130,10 +134,10 @@ export function ForgotPasswordPage() {
                     onChange={(event) => setNewPassword(event.target.value)}
                   />
                 </label>
-                <p className="forgot-password-card__help">{PASSWORD_MESSAGE}</p>
+                <p className="forgot-password-card__help">{t('auth.passwordRules')}</p>
                 {error && <p className="forgot-password-card__error" role="alert">{error}</p>}
                 <button type="submit" disabled={submitting}>
-                  {submitting ? 'Resetting...' : 'Reset password'}
+                  {submitting ? t('forgot.resetting') : t('forgot.resetPassword')}
                 </button>
                 <button
                   type="button"
@@ -145,7 +149,7 @@ export function ForgotPasswordPage() {
                     setError('')
                   }}
                 >
-                  Send another code
+                  {t('forgot.sendAnother')}
                 </button>
               </form>
             </>
@@ -154,7 +158,7 @@ export function ForgotPasswordPage() {
           {stage === 'success' && (
             <div className="forgot-password-card__success">
               <p>{message}</p>
-              <button type="button" onClick={() => openAuth('login')}>Log in</button>
+              <button type="button" onClick={() => openAuth('login')}>{t('auth.login')}</button>
             </div>
           )}
         </section>

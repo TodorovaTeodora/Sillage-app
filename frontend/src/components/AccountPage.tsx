@@ -6,13 +6,13 @@ import {
   updateAccountProfile,
 } from '../api'
 import { useAuth } from '../auth-context'
+import { useI18n } from '../i18n'
 import type { AccountProfile } from '../types'
 import { AuthControls } from './AuthControls'
 import { DesignersIcon, HeartIcon, StoreIcon } from './Icons'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
 const PASSWORD_PATTERN = /^(?=.*[A-Z])(?=.*\d).{5,}$/
-const PASSWORD_MESSAGE =
-  'Password must be at least 5 characters and include an uppercase letter and a number.'
 
 const emptyProfile = {
   username: '',
@@ -22,6 +22,7 @@ const emptyProfile = {
 
 export function AccountPage() {
   const { user, ready, setUser, openAuth } = useAuth()
+  const { t } = useI18n()
   const [profile, setProfile] = useState(emptyProfile)
   const [loaded, setLoaded] = useState(false)
   const [savingProfile, setSavingProfile] = useState(false)
@@ -49,13 +50,13 @@ export function AccountPage() {
         if (requestError.name === 'AbortError') return
         if (requestError instanceof ApiError && requestError.status === 401) {
           setUser(null)
-          openAuth('login', 'Please log in to manage your account.')
+          openAuth('login', t('auth.accountRequired'))
           return
         }
         setProfileError(requestError.message)
       })
     return () => controller.abort()
-  }, [openAuth, ready, setUser, user])
+  }, [openAuth, ready, setUser, t, user])
 
   async function saveProfile(nextProfile = profile) {
     setSavingProfile(true)
@@ -69,10 +70,10 @@ export function AccountPage() {
         city: updated.city ?? '',
       })
       setUser({ email: updated.email, username: updated.username })
-      setProfileMessage('Your profile has been updated.')
+      setProfileMessage(t('account.updated'))
     } catch (requestError) {
       setProfileError(
-        requestError instanceof Error ? requestError.message : 'Unable to update your profile',
+        requestError instanceof Error ? requestError.message : t('account.updateError'),
       )
     } finally {
       setSavingProfile(false)
@@ -92,7 +93,7 @@ export function AccountPage() {
   async function submitPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!PASSWORD_PATTERN.test(newPassword)) {
-      setPasswordError(PASSWORD_MESSAGE)
+      setPasswordError(t('auth.passwordRules'))
       return
     }
     setSavingPassword(true)
@@ -102,10 +103,10 @@ export function AccountPage() {
       await updateAccountPassword(currentPassword, newPassword)
       setCurrentPassword('')
       setNewPassword('')
-      setPasswordMessage('Your password has been changed.')
+      setPasswordMessage(t('account.passwordChanged'))
     } catch (requestError) {
       setPasswordError(
-        requestError instanceof Error ? requestError.message : 'Unable to change your password',
+        requestError instanceof Error ? requestError.message : t('account.passwordError'),
       )
     } finally {
       setSavingPassword(false)
@@ -115,61 +116,62 @@ export function AccountPage() {
   return (
     <div className="app-shell account-page">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="Sillage home">
+        <a className="brand" href="/" aria-label={t('common.sillageHome')}>
           <span className="brand__mark">S</span>
           <span className="brand__name">Sillage</span>
         </a>
-        <nav aria-label="Primary navigation">
-          <a href="/#discover">Discover</a>
+        <nav aria-label={t('common.primaryNavigation')}>
+          <a href="/#discover">{t('nav.discover')}</a>
           <a className="nav-designers" href="/designers">
             <DesignersIcon />
-            Designers
+            {t('nav.designers')}
           </a>
           <a className="nav-favorite" href="/collection">
             <HeartIcon />
-            My collection
+            {t('nav.collection')}
           </a>
           <a className="nav-stores" href="/trusted-stores">
             <StoreIcon />
-            Trusted stores
+            {t('nav.stores')}
           </a>
+          <LanguageSwitcher />
           <AuthControls />
         </nav>
       </header>
 
       <main className="account-page__main">
         <section className="account-page__heading">
-          <span className="section-kicker">Your Sillage profile</span>
-          <h1>My Account</h1>
-          <p>Manage the details shown with your account and keep your password secure.</p>
+          <span className="section-kicker">{t('account.kicker')}</span>
+          <h1>{t('account.title')}</h1>
+          <p>{t('account.description')}</p>
         </section>
 
         {ready && !user && (
           <section className="account-page__gate">
-            <h2>Log in to manage your account</h2>
-            <button type="button" onClick={() => openAuth('login')}>Log in</button>
+            <h2>{t('account.loginTitle')}</h2>
+            <button type="button" onClick={() => openAuth('login')}>{t('auth.login')}</button>
           </section>
         )}
 
         {user && (
           <div className="account-page__grid">
             <section className="account-card">
-              <span className="section-kicker">Profile details</span>
-              <h2>Your public profile</h2>
-              {!loaded && !profileError && <p>Loading your account...</p>}
+              <span className="section-kicker">{t('account.profileKicker')}</span>
+              <h2>{t('account.publicProfile')}</h2>
+              {!loaded && !profileError && <p>{t('account.loading')}</p>}
               <form onSubmit={submitProfile}>
                 <label>
-                  <span>Email</span>
+                  <span>{t('auth.email')}</span>
                   <input type="email" value={user.email} disabled />
                 </label>
                 <label>
-                  <span>Username</span>
+                  <span>{t('account.username')}</span>
                   <input
                     type="text"
                     value={profile.username}
                     minLength={2}
                     maxLength={40}
-                    placeholder="Shown on the homepage"
+                    placeholder={t('account.usernamePlaceholder')}
                     onChange={(event) => setProfile((current) => ({
                       ...current,
                       username: event.target.value,
@@ -177,7 +179,7 @@ export function AccountPage() {
                   />
                 </label>
                 <label>
-                  <span>Country</span>
+                  <span>{t('account.country')}</span>
                   <input
                     type="text"
                     value={profile.country}
@@ -189,7 +191,7 @@ export function AccountPage() {
                   />
                 </label>
                 <label>
-                  <span>City</span>
+                  <span>{t('account.city')}</span>
                   <input
                     type="text"
                     value={profile.city}
@@ -204,7 +206,7 @@ export function AccountPage() {
                 {profileMessage && <p className="account-form__success">{profileMessage}</p>}
                 <div className="account-form__actions">
                   <button type="submit" disabled={!loaded || savingProfile}>
-                    {savingProfile ? 'Saving...' : 'Save details'}
+                    {savingProfile ? t('account.saving') : t('account.saveDetails')}
                   </button>
                   <button
                     type="button"
@@ -212,18 +214,18 @@ export function AccountPage() {
                     disabled={savingProfile}
                     onClick={clearProfile}
                   >
-                    Clear details
+                    {t('account.clearDetails')}
                   </button>
                 </div>
               </form>
             </section>
 
             <section className="account-card">
-              <span className="section-kicker">Security</span>
-              <h2>Change password</h2>
+              <span className="section-kicker">{t('account.security')}</span>
+              <h2>{t('account.changePassword')}</h2>
               <form onSubmit={submitPassword}>
                 <label>
-                  <span>Current password</span>
+                  <span>{t('account.currentPassword')}</span>
                   <input
                     type="password"
                     value={currentPassword}
@@ -234,7 +236,7 @@ export function AccountPage() {
                   />
                 </label>
                 <label>
-                  <span>New password</span>
+                  <span>{t('account.newPassword')}</span>
                   <input
                     type="password"
                     value={newPassword}
@@ -244,13 +246,13 @@ export function AccountPage() {
                     onChange={(event) => setNewPassword(event.target.value)}
                   />
                 </label>
-                <p className="account-form__help">{PASSWORD_MESSAGE}</p>
+                <p className="account-form__help">{t('auth.passwordRules')}</p>
                 {passwordError && (
                   <p className="account-form__error" role="alert">{passwordError}</p>
                 )}
                 {passwordMessage && <p className="account-form__success">{passwordMessage}</p>}
                 <button type="submit" disabled={savingPassword}>
-                  {savingPassword ? 'Updating...' : 'Update password'}
+                  {savingPassword ? t('account.updating') : t('account.updatePassword')}
                 </button>
               </form>
             </section>

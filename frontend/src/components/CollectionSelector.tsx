@@ -1,15 +1,9 @@
 import { useState } from 'react'
+import { useI18n } from '../i18n'
 import type { CollectionStatus } from '../types'
 import { CheckCircleIcon, ClockIcon, HeartIcon } from './Icons'
 
-const collectionStatusOptions: Array<{
-  status: CollectionStatus
-  label: string
-}> = [
-  { status: 'HAVE', label: 'I have it' },
-  { status: 'HAD', label: 'I had it' },
-  { status: 'WANT', label: 'I want it' },
-]
+const collectionStatuses: CollectionStatus[] = ['HAVE', 'HAD', 'WANT']
 
 type CollectionSelectorProps = {
   fragranceName: string
@@ -36,6 +30,7 @@ export function CollectionSelector({
   placement = 'visual',
   onChange,
 }: CollectionSelectorProps) {
+  const { t } = useI18n()
   const [updating, setUpdating] = useState(false)
 
   async function select(nextStatus: CollectionStatus) {
@@ -51,26 +46,39 @@ export function CollectionSelector({
     <div
       className={`collection-selector collection-selector--${placement}`}
       role="group"
-      aria-label={`Your relationship with ${fragranceName}`}
+      aria-label={t('collection.relationship', { name: fragranceName })}
     >
-      {collectionStatusOptions.map((option) => {
-        const active = status === option.status
+      {collectionStatuses.map((option) => {
+        const label = t(
+          option === 'HAVE'
+            ? 'collection.have'
+            : option === 'HAD'
+              ? 'collection.had'
+              : 'collection.want',
+        )
+        const active = status === option
         return (
           <button
-            className={`collection-selector__option collection-selector__option--${option.status.toLowerCase()}${active ? ' collection-selector__option--active' : ''}`}
+            className={`collection-selector__option collection-selector__option--${option.toLowerCase()}${active ? ' collection-selector__option--active' : ''}`}
             type="button"
             aria-pressed={active}
             aria-label={
               active
-                ? `${fragranceName}: ${option.label}, selected. Click to remove`
-                : `Mark ${fragranceName} as ${option.label}`
+                ? t('collection.selectedRemove', {
+                  name: fragranceName,
+                  status: label,
+                })
+                : t('collection.markAs', {
+                  name: fragranceName,
+                  status: label,
+                })
             }
             disabled={updating}
-            key={option.status}
-            onClick={() => void select(option.status)}
+            key={option}
+            onClick={() => void select(option)}
           >
-            <StatusIcon status={option.status} active={active} />
-            <span>{option.label}</span>
+            <StatusIcon status={option} active={active} />
+            <span>{label}</span>
           </button>
         )
       })}

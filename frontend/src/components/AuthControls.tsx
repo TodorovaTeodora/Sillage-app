@@ -6,14 +6,14 @@ import {
   registerUser,
 } from '../api'
 import { useAuth, type AuthMode } from '../auth-context'
+import { useI18n } from '../i18n'
 import { CloseIcon } from './Icons'
 
 const PASSWORD_PATTERN = /^(?=.*[A-Z])(?=.*\d).{5,}$/
-const PASSWORD_MESSAGE =
-  'Password must be at least 5 characters and include an uppercase letter and a number.'
 
 export function AuthControls() {
   const { user, prompt, setUser, openAuth, closeAuth } = useAuth()
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -50,7 +50,7 @@ export function AuthControls() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (mode === 'register' && !PASSWORD_PATTERN.test(password)) {
-      setError(PASSWORD_MESSAGE)
+      setError(t('auth.passwordRules'))
       return
     }
 
@@ -66,7 +66,7 @@ export function AuthControls() {
       setPassword('')
       window.location.assign('/account')
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Authentication failed')
+      setError(requestError instanceof Error ? requestError.message : t('auth.failed'))
     } finally {
       setSubmitting(false)
     }
@@ -88,22 +88,22 @@ export function AuthControls() {
         {user ? (
           <>
             <a className="auth-controls__account" href="/account" title={user.email}>
-              <span>My Account</span>
+              <span>{t('auth.account')}</span>
               {user.username && <small>{user.username}</small>}
             </a>
-            <button type="button" className="auth-trigger" onClick={logout}>Log out</button>
+            <button type="button" className="auth-trigger" onClick={logout}>{t('auth.logout')}</button>
           </>
         ) : (
           <>
             <button type="button" className="auth-trigger" onClick={() => showAuth('login')}>
-              Log in
+              {t('auth.login')}
             </button>
             <button
               type="button"
               className="auth-trigger auth-trigger--primary"
               onClick={() => showAuth('register')}
             >
-              Register
+              {t('auth.register')}
             </button>
           </>
         )}
@@ -126,26 +126,26 @@ export function AuthControls() {
             <button
               type="button"
               className="auth-modal__close"
-              aria-label="Close"
+              aria-label={t('common.close')}
               onClick={closeAuth}
             >
               <CloseIcon />
             </button>
-            <span className="section-kicker">Your Sillage account</span>
+            <span className="section-kicker">{t('auth.accountKicker')}</span>
             <h2 id="auth-modal-title">
-              {mode === 'register' ? 'Create an account' : 'Welcome back'}
+              {mode === 'register' ? t('auth.createAccount') : t('auth.welcomeBack')}
             </h2>
             {prompt.message && (
               <p className="auth-modal__notice">{prompt.message}</p>
             )}
-            <div className="auth-modal__tabs" role="tablist" aria-label="Authentication">
+            <div className="auth-modal__tabs" role="tablist" aria-label={t('auth.authentication')}>
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'login'}
                 onClick={() => switchMode('login')}
               >
-                Log in
+                {t('auth.login')}
               </button>
               <button
                 type="button"
@@ -153,12 +153,12 @@ export function AuthControls() {
                 aria-selected={mode === 'register'}
                 onClick={() => switchMode('register')}
               >
-                Register
+                {t('auth.register')}
               </button>
             </div>
             <form onSubmit={submit}>
               <label>
-                <span>Email</span>
+                <span>{t('auth.email')}</span>
                 <input
                   type="email"
                   value={email}
@@ -169,7 +169,7 @@ export function AuthControls() {
                 />
               </label>
               <label>
-                <span>Password</span>
+                <span>{t('auth.password')}</span>
                 <input
                   type="password"
                   value={password}
@@ -181,17 +181,17 @@ export function AuthControls() {
               </label>
               {mode === 'login' && (
                 <a className="auth-modal__forgot" href="/forgot-password">
-                  Forgot Password?
+                  {t('auth.forgotPassword')}
                 </a>
               )}
               {mode === 'register' && (
-                <p className="auth-modal__help">{PASSWORD_MESSAGE}</p>
+                <p className="auth-modal__help">{t('auth.passwordRules')}</p>
               )}
               {error && <p className="auth-modal__error" role="alert">{error}</p>}
               <button className="auth-modal__submit" type="submit" disabled={submitting}>
                 {submitting
-                  ? 'Please wait...'
-                  : mode === 'register' ? 'Create account' : 'Log in'}
+                  ? t('auth.pleaseWait')
+                  : mode === 'register' ? t('auth.createAccountAction') : t('auth.login')}
               </button>
             </form>
           </section>

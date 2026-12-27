@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { pluralKey, useI18n } from '../i18n'
 import { AuthControls } from './AuthControls'
 import {
   ArrowUpRightIcon,
@@ -8,6 +9,7 @@ import {
   ShieldCheckIcon,
   StoreIcon,
 } from './Icons'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
 type StoreGroup = 'bulgarian' | 'foreign'
 
@@ -73,13 +75,14 @@ function StoreCard({
   group: StoreGroup
   featured?: boolean
 }) {
+  const { t } = useI18n()
   return (
     <a
       className={`store-card${featured ? ' store-card--featured' : ''}`}
       href={store.url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Visit ${store.name} at ${store.domain}`}
+      aria-label={t('stores.visit', { name: store.name, domain: store.domain })}
     >
       <span className="store-card__mark" aria-hidden="true">
         {storeInitials(store.name)}
@@ -90,12 +93,12 @@ function StoreCard({
         <span className="store-card__details">
           <span className="trusted-badge">
             <ShieldCheckIcon />
-            Trusted
+            {t('stores.trusted')}
           </span>
           <span>
             {group === 'bulgarian'
-              ? 'Bulgarian store'
-              : 'Store abroad - check delivery'}
+              ? t('stores.bulgarianStore')
+              : t('stores.foreignStore')}
           </span>
         </span>
       </span>
@@ -107,12 +110,13 @@ function StoreCard({
 }
 
 export function TrustedStoresPage() {
+  const { t } = useI18n()
   const [group, setGroup] = useState<StoreGroup>('bulgarian')
   const [query, setQuery] = useState('')
 
   useEffect(() => {
-    document.title = 'Trusted stores | Sillage'
-  }, [])
+    document.title = t('stores.pageTitle')
+  }, [t])
 
   const stores = group === 'bulgarian' ? bulgarianStores : foreignStores
   const filteredStores = useMemo(() => {
@@ -128,24 +132,24 @@ export function TrustedStoresPage() {
   const featuredVisible =
     group === 'bulgarian' && filteredStores.includes(featuredStore)
   const groupTitle =
-    group === 'bulgarian' ? 'Bulgarian stores' : 'Stores abroad'
+    group === 'bulgarian' ? t('stores.bulgarian') : t('stores.foreign')
 
   return (
     <div className="app-shell trusted-stores-page">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="Sillage home">
+        <a className="brand" href="/" aria-label={t('common.sillageHome')}>
           <span className="brand__mark">S</span>
           <span className="brand__name">Sillage</span>
         </a>
-        <nav aria-label="Primary navigation">
-          <a href="/#discover">Discover</a>
+        <nav aria-label={t('common.primaryNavigation')}>
+          <a href="/#discover">{t('nav.discover')}</a>
           <a className="nav-designers" href="/designers">
             <DesignersIcon />
-            Designers
+            {t('nav.designers')}
           </a>
           <a className="nav-favorite" href="/collection">
             <HeartIcon />
-            My collection
+            {t('nav.collection')}
           </a>
           <a
             className="nav-stores nav-stores--active"
@@ -153,49 +157,46 @@ export function TrustedStoresPage() {
             aria-current="page"
           >
             <StoreIcon />
-            Trusted stores
+            {t('nav.stores')}
           </a>
+          <LanguageSwitcher />
           <AuthControls />
         </nav>
       </header>
 
       <main className="trusted-stores__main">
         <section className="trusted-stores__heading">
-          <span className="section-kicker">Shop with confidence</span>
-          <h1>Trusted cosmetics and fragrance stores</h1>
-          <p>
-            A curated starting point for discovering beauty and fragrance
-            retailers in Bulgaria and abroad.
-          </p>
+          <span className="section-kicker">{t('stores.kicker')}</span>
+          <h1>{t('stores.title')}</h1>
+          <p>{t('stores.description')}</p>
         </section>
 
         <div className="store-search">
           <SearchIcon />
           <label className="sr-only" htmlFor="store-search">
-            Search trusted stores
+            {t('stores.searchLabel')}
           </label>
           <input
             id="store-search"
             type="search"
             value={query}
-            placeholder="Search for a store or domain"
+            placeholder={t('stores.searchPlaceholder')}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
 
         <p className="trusted-stores__notice">
-          Trusted means included in Sillage&apos;s curated list. Always check
-          delivery, returns, taxes, and authenticity policies with the store.
+          {t('stores.notice')}
         </p>
 
-        <div className="store-tabs" role="tablist" aria-label="Store location">
+        <div className="store-tabs" role="tablist" aria-label={t('stores.location')}>
           <button
             type="button"
             role="tab"
             aria-selected={group === 'bulgarian'}
             onClick={() => setGroup('bulgarian')}
           >
-            Bulgarian stores ({bulgarianStores.length})
+            {t('stores.bulgarian')} ({bulgarianStores.length})
           </button>
           <button
             type="button"
@@ -203,17 +204,21 @@ export function TrustedStoresPage() {
             aria-selected={group === 'foreign'}
             onClick={() => setGroup('foreign')}
           >
-            Stores abroad ({foreignStores.length})
+            {t('stores.foreign')} ({foreignStores.length})
           </button>
         </div>
 
         <p className="trusted-stores__count" aria-live="polite">
-          {filteredStores.length} trusted {filteredStores.length === 1 ? 'store' : 'stores'}
+          {t(pluralKey(
+            filteredStores.length,
+            'stores.count.one',
+            'stores.count.other',
+          ), { count: filteredStores.length })}
         </p>
 
         {featuredVisible && (
           <section className="partner-store" aria-labelledby="partner-store-title">
-            <h2 id="partner-store-title">Featured store</h2>
+            <h2 id="partner-store-title">{t('stores.featured')}</h2>
             <StoreCard store={featuredStore} group="bulgarian" featured />
           </section>
         )}
@@ -231,10 +236,10 @@ export function TrustedStoresPage() {
             </div>
           ) : (
             <div className="store-directory__empty">
-              <h3>No matching stores</h3>
-              <p>Try another store name or domain.</p>
+              <h3>{t('stores.noMatches')}</h3>
+              <p>{t('stores.noMatchesText')}</p>
               <button type="button" onClick={() => setQuery('')}>
-                Clear search
+                {t('designers.clearSearch')}
               </button>
             </div>
           )}

@@ -1,22 +1,23 @@
 import { useState, type CSSProperties } from 'react'
+import { pluralKey, useI18n, type TranslationKey } from '../i18n'
 
 type WearOption = 'winter' | 'spring' | 'summer' | 'fall' | 'day' | 'night'
 
 type Option = {
   id: WearOption
-  label: string
+  label: TranslationKey
   color: string
 }
 
 const STORAGE_KEY = 'sillage-when-to-wear'
 
 const options: Option[] = [
-  { id: 'winter', label: 'Winter', color: '#58bdd9' },
-  { id: 'spring', label: 'Spring', color: '#78cd55' },
-  { id: 'summer', label: 'Summer', color: '#f37f7b' },
-  { id: 'fall', label: 'Fall', color: '#f4ad52' },
-  { id: 'day', label: 'Day', color: '#f39200' },
-  { id: 'night', label: 'Night', color: '#72a9ca' },
+  { id: 'winter', label: 'wear.winter', color: '#58bdd9' },
+  { id: 'spring', label: 'wear.spring', color: '#78cd55' },
+  { id: 'summer', label: 'wear.summer', color: '#f37f7b' },
+  { id: 'fall', label: 'wear.fall', color: '#f4ad52' },
+  { id: 'day', label: 'wear.day', color: '#f39200' },
+  { id: 'night', label: 'wear.night', color: '#72a9ca' },
 ]
 
 function readSelections(fragranceId: string) {
@@ -93,6 +94,7 @@ function WearIcon({ option }: { option: WearOption }) {
 }
 
 export function WhenToWear({ fragranceId }: { fragranceId: string }) {
+  const { t } = useI18n()
   const [selected, setSelected] = useState<Set<WearOption>>(
     () => readSelections(fragranceId),
   )
@@ -115,8 +117,8 @@ export function WhenToWear({ fragranceId }: { fragranceId: string }) {
       <header>
         <span className="when-to-wear__clock" aria-hidden="true" />
         <div>
-          <h2 id="when-to-wear-title">When to wear</h2>
-          <p>Select every season and time that suits this fragrance.</p>
+          <h2 id="when-to-wear-title">{t('wear.title')}</h2>
+          <p>{t('wear.description')}</p>
         </div>
       </header>
       <div className="when-to-wear__options">
@@ -134,9 +136,15 @@ export function WhenToWear({ fragranceId }: { fragranceId: string }) {
               <span className="when-to-wear__icon">
                 <WearIcon option={option.id} />
               </span>
-              <b>{option.label}</b>
+              <b>{t(option.label)}</b>
               <span className="when-to-wear__track"><i /></span>
-              <small>{isSelected ? '1 vote' : '0 votes'}</small>
+              <small>
+                {t(pluralKey(
+                  isSelected ? 1 : 0,
+                  'wear.vote.one',
+                  'wear.vote.other',
+                ), { count: isSelected ? 1 : 0 })}
+              </small>
             </button>
           )
         })}

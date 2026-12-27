@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n'
 import type { MediaAsset, NotePyramid as NotePyramidType } from '../types'
 import { getLocalNoteImageUrl } from '../localNoteImages'
 import { MediaAttribution } from './MediaAttribution'
@@ -8,14 +9,11 @@ type Props = {
   noteImages?: Record<string, MediaAsset>
 }
 
-const levels: { key: keyof NotePyramidType; label: string }[] = [
-  { key: 'top', label: 'Top notes' },
-  { key: 'heart', label: 'Heart notes' },
-  { key: 'base', label: 'Base notes' },
-]
+const levels: Array<keyof NotePyramidType> = ['top', 'heart', 'base']
 
 export function NotePyramid({ pyramid, compact = false, noteImages }: Props) {
-  const hasLocalImages = levels.some(({ key }) =>
+  const { t } = useI18n()
+  const hasLocalImages = levels.some((key) =>
     pyramid[key].some((note) => getLocalNoteImageUrl(note) !== null),
   )
   const illustrated = noteImages !== undefined || hasLocalImages
@@ -23,9 +21,17 @@ export function NotePyramid({ pyramid, compact = false, noteImages }: Props) {
     <div
       className={`note-pyramid${compact ? ' note-pyramid--compact' : ''}${illustrated ? ' note-pyramid--illustrated' : ''}`}
     >
-      {levels.map(({ key, label }) => (
+      {levels.map((key) => (
         <div className={`note-tier note-tier--${key}`} key={key}>
-          <span className="note-tier__label">{label}</span>
+          <span className="note-tier__label">
+            {t(
+              key === 'top'
+                ? 'notes.top'
+                : key === 'heart'
+                  ? 'notes.heart'
+                  : 'notes.base',
+            )}
+          </span>
           <div className="note-tier__notes">
             {pyramid[key].length > 0
               ? pyramid[key].map((note) => {
@@ -40,7 +46,7 @@ export function NotePyramid({ pyramid, compact = false, noteImages }: Props) {
                       ? (
                         <img
                           src={localImageUrl}
-                          alt={`${note} fragrance note`}
+                          alt={t('notes.imageAlt', { note })}
                           loading="lazy"
                         />
                       )
@@ -48,7 +54,9 @@ export function NotePyramid({ pyramid, compact = false, noteImages }: Props) {
                       ? <img src={image.imageUrl} alt={image.alt} loading="lazy" />
                       : (
                         <span className="note-card__missing">
-                          {noteImages === undefined ? 'Loading photo...' : 'Photo unavailable'}
+                          {noteImages === undefined
+                            ? t('notes.loadingPhoto')
+                            : t('notes.photoUnavailable')}
                         </span>
                       )}
                     <b>{note}</b>
@@ -56,7 +64,7 @@ export function NotePyramid({ pyramid, compact = false, noteImages }: Props) {
                   </span>
                 )
               })
-              : <span className="note-tier__empty">Not published</span>}
+              : <span className="note-tier__empty">{t('notes.notPublished')}</span>}
           </div>
         </div>
       ))}

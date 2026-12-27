@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { getFacets, getFragranceImages, getFragrances } from '../api'
+import { pluralKey, useI18n } from '../i18n'
 import type { Designer, Fragrance, MediaAsset } from '../types'
 import { AuthControls } from './AuthControls'
 import { GeneratedBottleArtwork } from './GeneratedBottleArtwork'
@@ -10,6 +11,7 @@ import {
   StoreIcon,
 } from './Icons'
 import { MediaAttribution } from './MediaAttribution'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
 const tones = ['#b26845', '#506b5f', '#8b6a7c', '#9c793a', '#536c86', '#765b43']
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
@@ -34,30 +36,32 @@ function designerUrl(name: string) {
 }
 
 function DesignersHeader() {
+  const { t } = useI18n()
   return (
     <header className="site-header">
-      <a className="brand" href="/" aria-label="Sillage home">
+      <a className="brand" href="/" aria-label={t('common.sillageHome')}>
         <span className="brand__mark">S</span>
         <span className="brand__name">Sillage</span>
       </a>
-      <nav aria-label="Primary navigation">
-        <a href="/#discover">Discover</a>
+      <nav aria-label={t('common.primaryNavigation')}>
+        <a href="/#discover">{t('nav.discover')}</a>
         <a
           className="nav-designers nav-designers--active"
           href="/designers"
           aria-current="page"
         >
           <DesignersIcon />
-          Designers
+          {t('nav.designers')}
         </a>
         <a className="nav-favorite" href="/collection">
           <HeartIcon />
-          My collection
+          {t('nav.collection')}
         </a>
         <a className="nav-stores" href="/trusted-stores">
           <StoreIcon />
-          Trusted stores
+          {t('nav.stores')}
         </a>
+        <LanguageSwitcher />
         <AuthControls />
       </nav>
     </header>
@@ -65,33 +69,35 @@ function DesignersHeader() {
 }
 
 function DesignersFooter() {
+  const { t } = useI18n()
   return (
     <footer>
       <a className="brand brand--footer" href="/">
         <span className="brand__mark">S</span>
         <span className="brand__name">Sillage</span>
       </a>
-      <p>Explore perfume houses and every scent in their catalog.</p>
+      <p>{t('designers.footer')}</p>
       <a
         className="data-credit"
         href="https://10ml.com/perfume-api"
         target="_blank"
         rel="noopener noreferrer"
       >
-        Data: 10ML Fragrance Index
+        {t('common.dataCredit')}
       </a>
     </footer>
   )
 }
 
 export function DesignersPage() {
+  const { language, t } = useI18n()
   const [designers, setDesigners] = useState<Designer[]>([])
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    document.title = 'Perfume designers | Sillage'
+    document.title = t('designers.pageTitle')
     const controller = new AbortController()
     getFacets(controller.signal)
       .then((facets) => setDesigners(facets.designers))
@@ -100,7 +106,7 @@ export function DesignersPage() {
       })
       .finally(() => setLoading(false))
     return () => controller.abort()
-  }, [])
+  }, [t])
 
   const filteredDesigners = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
@@ -118,60 +124,57 @@ export function DesignersPage() {
     () => [...filteredDesigners]
       .sort((left, right) =>
         right.perfumeCount - left.perfumeCount ||
-        left.name.localeCompare(right.name))
+        left.name.localeCompare(right.name, language))
       .slice(0, 12),
-    [filteredDesigners],
+    [filteredDesigners, language],
   )
 
   const designerGroups = useMemo(() => {
     const groups = new Map<string, Designer[]>()
     filteredDesigners
       .slice()
-      .sort((left, right) => left.name.localeCompare(right.name))
+      .sort((left, right) => left.name.localeCompare(right.name, language))
       .forEach((designer) => {
         const firstCharacter = designer.name.charAt(0).toUpperCase()
         const letter = alphabet.includes(firstCharacter) ? firstCharacter : '#'
         groups.set(letter, [...(groups.get(letter) ?? []), designer])
       })
     return groups
-  }, [filteredDesigners])
+  }, [filteredDesigners, language])
 
   return (
     <div className="app-shell designers-page">
       <DesignersHeader />
       <main className="designers-page__main">
         <section className="designers-page__heading">
-          <span className="section-kicker">The perfume house directory</span>
-          <h1>Perfume designers</h1>
-          <p>
-            Browse every brand in the Sillage archive and open its complete
-            list of indexed perfumes.
-          </p>
+          <span className="section-kicker">{t('designers.kicker')}</span>
+          <h1>{t('designers.title')}</h1>
+          <p>{t('designers.description')}</p>
         </section>
 
         <div className="designer-search">
           <SearchIcon />
           <label className="sr-only" htmlFor="designer-search">
-            Search perfume designers
+            {t('designers.searchLabel')}
           </label>
           <input
             id="designer-search"
             type="search"
             value={query}
-            placeholder="Search a designer, country, or known perfume"
+            placeholder={t('designers.searchPlaceholder')}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
 
         {error && (
           <section className="designer-status" role="alert">
-            <h2>The designer directory could not be reached</h2>
+            <h2>{t('designers.unavailable')}</h2>
             <p>{error}</p>
           </section>
         )}
 
         {!error && loading && (
-          <div className="designer-card-grid" aria-label="Loading perfume designers">
+          <div className="designer-card-grid" aria-label={t('designers.loading')}>
             {[0, 1, 2, 3, 4, 5].map((item) => (
               <span className="designer-card designer-card--loading" key={item} />
             ))}
@@ -180,9 +183,9 @@ export function DesignersPage() {
 
         {!error && !loading && filteredDesigners.length === 0 && (
           <section className="designer-status">
-            <h2>No matching designers</h2>
-            <p>Try another brand, country, or perfume name.</p>
-            <button type="button" onClick={() => setQuery('')}>Clear search</button>
+            <h2>{t('designers.noMatches')}</h2>
+            <p>{t('designers.noMatchesText')}</p>
+            <button type="button" onClick={() => setQuery('')}>{t('designers.clearSearch')}</button>
           </section>
         )}
 
@@ -191,12 +194,18 @@ export function DesignersPage() {
             <section className="popular-designers" aria-labelledby="popular-designers-title">
               <div className="designer-section-heading">
                 <div>
-                  <span className="section-kicker">Browse the catalog</span>
+                  <span className="section-kicker">{t('designers.browseKicker')}</span>
                   <h2 id="popular-designers-title">
-                    {query ? 'Matching designers' : 'Some of the most popular designers'}
+                    {query ? t('designers.matching') : t('designers.popular')}
                   </h2>
                 </div>
-                <p>{filteredDesigners.length} designers</p>
+                <p>
+                  {t(pluralKey(
+                    filteredDesigners.length,
+                    'designers.count.one',
+                    'designers.count.other',
+                  ), { count: filteredDesigners.length })}
+                </p>
               </div>
               <div className="designer-card-grid">
                 {popularDesigners.map((designer) => (
@@ -215,13 +224,21 @@ export function DesignersPage() {
                     <span className="designer-card__content">
                       <strong>{designer.name}</strong>
                       <small>
-                        {designer.country ?? 'International perfume house'}
-                        {designer.founded ? ` / Est. ${designer.founded}` : ''}
+                        {designer.country ?? t('designers.international')}
+                        {designer.founded
+                          ? ` / ${t('designers.established', { year: designer.founded })}`
+                          : ''}
                       </small>
                     </span>
                     <span className="designer-card__count">
                       {designer.perfumeCount}
-                      <small>perfumes</small>
+                      <small>
+                        {t(pluralKey(
+                          designer.perfumeCount,
+                          'designers.perfume.one',
+                          'designers.perfume.other',
+                        ))}
+                      </small>
                     </span>
                   </a>
                 ))}
@@ -231,11 +248,11 @@ export function DesignersPage() {
             <section className="designer-directory" aria-labelledby="designer-directory-title">
               <div className="designer-section-heading">
                 <div>
-                  <span className="section-kicker">A-Z directory</span>
-                  <h2 id="designer-directory-title">All perfume designers</h2>
+                  <span className="section-kicker">{t('designers.directoryKicker')}</span>
+                  <h2 id="designer-directory-title">{t('designers.all')}</h2>
                 </div>
               </div>
-              <nav className="designer-alphabet" aria-label="Designer alphabet">
+              <nav className="designer-alphabet" aria-label={t('designers.alphabet')}>
                 {alphabet.map((letter) => (
                   designerGroups.has(letter)
                     ? <a href={`#designers-${letter}`} key={letter}>{letter}</a>
@@ -275,6 +292,7 @@ export function DesignersPage() {
 }
 
 export function DesignerFragrancesPage({ designerName }: { designerName: string }) {
+  const { t } = useI18n()
   const [designer, setDesigner] = useState<Designer | null>(null)
   const [fragrances, setFragrances] = useState<Fragrance[]>([])
   const [images, setImages] = useState<Record<string, MediaAsset>>({})
@@ -282,7 +300,7 @@ export function DesignerFragrancesPage({ designerName }: { designerName: string 
   const [error, setError] = useState('')
 
   useEffect(() => {
-    document.title = `${designerName} perfumes | Sillage`
+    document.title = `${t('designers.perfumesBy', { name: designerName })} | Sillage`
     const controller = new AbortController()
 
     Promise.all([
@@ -312,14 +330,14 @@ export function DesignerFragrancesPage({ designerName }: { designerName: string 
       .finally(() => setLoading(false))
 
     return () => controller.abort()
-  }, [designerName])
+  }, [designerName, t])
 
   return (
     <div className="app-shell designer-fragrances-page">
       <DesignersHeader />
       <main className="designer-fragrances__main">
         <a className="designer-fragrances__back" href="/designers">
-          Back to all designers
+          {t('designers.back')}
         </a>
         <section className="designer-fragrances__heading">
           <span
@@ -330,11 +348,13 @@ export function DesignerFragrancesPage({ designerName }: { designerName: string 
             {designerInitials(designerName)}
           </span>
           <div>
-            <span className="section-kicker">Perfume house</span>
+            <span className="section-kicker">{t('designers.house')}</span>
             <h1>{designerName}</h1>
             <p>
-              {designer?.country ?? 'International perfume house'}
-              {designer?.founded ? ` / Founded ${designer.founded}` : ''}
+              {designer?.country ?? t('designers.international')}
+              {designer?.founded
+                ? ` / ${t('designers.founded', { year: designer.founded })}`
+                : ''}
               {designer?.type ? ` / ${designer.type.replaceAll('-', ' ')}` : ''}
             </p>
           </div>
@@ -342,13 +362,16 @@ export function DesignerFragrancesPage({ designerName }: { designerName: string 
 
         {error && (
           <section className="designer-status" role="alert">
-            <h2>The perfume list could not be reached</h2>
+            <h2>{t('designers.listUnavailable')}</h2>
             <p>{error}</p>
           </section>
         )}
 
         {!error && loading && (
-          <div className="designer-fragrance-grid" aria-label={`Loading ${designerName} perfumes`}>
+          <div
+            className="designer-fragrance-grid"
+            aria-label={t('designers.loadingBrand', { name: designerName })}
+          >
             {[0, 1, 2, 3].map((item) => (
               <span className="designer-fragrance-card designer-card--loading" key={item} />
             ))}
@@ -357,9 +380,9 @@ export function DesignerFragrancesPage({ designerName }: { designerName: string 
 
         {!error && !loading && fragrances.length === 0 && (
           <section className="designer-status">
-            <h2>No perfumes found for this designer</h2>
-            <p>The brand may not have indexed fragrances in the current data provider.</p>
-            <a href="/designers">Browse all designers</a>
+            <h2>{t('designers.noneForBrand')}</h2>
+            <p>{t('designers.noneForBrandText')}</p>
+            <a href="/designers">{t('designers.browseAll')}</a>
           </section>
         )}
 
@@ -367,10 +390,19 @@ export function DesignerFragrancesPage({ designerName }: { designerName: string 
           <section aria-labelledby="designer-perfumes-title">
             <div className="designer-section-heading">
               <div>
-                <span className="section-kicker">The collection</span>
-                <h2 id="designer-perfumes-title">Perfumes by {designerName}</h2>
+                <span className="section-kicker">{t('designers.collectionKicker')}</span>
+                <h2 id="designer-perfumes-title">
+                  {t('designers.perfumesBy', { name: designerName })}
+                </h2>
               </div>
-              <p>{fragrances.length} {fragrances.length === 1 ? 'perfume' : 'perfumes'}</p>
+              <p>
+                {fragrances.length}{' '}
+                {t(pluralKey(
+                  fragrances.length,
+                  'designers.perfume.one',
+                  'designers.perfume.other',
+                ))}
+              </p>
             </div>
             <div className="designer-fragrance-grid">
               {fragrances.map((fragrance) => (
@@ -382,7 +414,7 @@ export function DesignerFragrancesPage({ designerName }: { designerName: string 
                   <a
                     className="designer-fragrance-card__image"
                     href={`/fragrances/${encodeURIComponent(fragrance.id)}`}
-                    aria-label={`Open ${fragrance.name}`}
+                    aria-label={t('designers.openFragrance', { name: fragrance.name })}
                   >
                     {images[fragrance.id]
                       ? (
@@ -407,7 +439,7 @@ export function DesignerFragrancesPage({ designerName }: { designerName: string 
                     className="designer-fragrance-card__details"
                     href={`/fragrances/${encodeURIComponent(fragrance.id)}`}
                   >
-                    <span>{fragrance.year ?? 'Year unknown'}</span>
+                    <span>{fragrance.year ?? t('designers.yearUnknown')}</span>
                     <h3>{fragrance.name}</h3>
                     <p>{fragrance.family}</p>
                   </a>
