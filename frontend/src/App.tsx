@@ -741,8 +741,20 @@ function FragranceDrawer({
   onClose,
   onStatusChange,
 }: DrawerProps) {
-  const { t } = useI18n()
+  const { language, t } = useI18n()
   const [media, setMedia] = useState<FragranceMedia | null>(null)
+  const description = language === 'en'
+    ? fragrance.description
+    : t(
+      fragrance.year === null
+        ? 'detail.descriptionWithoutYear'
+        : 'detail.descriptionWithYear',
+      {
+        name: fragrance.name,
+        manufacturer: fragrance.manufacturer,
+        year: fragrance.year ?? '',
+      },
+    )
 
   useEffect(() => {
     const controller = new AbortController()
@@ -787,7 +799,7 @@ function FragranceDrawer({
             )}
             <span><small>{t('detail.concentration')}</small>{fragrance.concentration}</span>
           </div>
-          <p className="drawer__description">{fragrance.description}</p>
+          <p className="drawer__description">{description}</p>
           <WhenToWear fragranceId={fragrance.id} />
           <PerformanceRatings fragranceId={fragrance.id} />
           <div className="drawer__pyramid">
@@ -805,11 +817,23 @@ function FragranceDrawer({
 }
 
 function FragrancePage({ fragranceId }: { fragranceId: string }) {
-  const { t } = useI18n()
+  const { language, t } = useI18n()
   const [fragrance, setFragrance] = useState<Fragrance | null>(null)
   const [media, setMedia] = useState<FragranceMedia | null>(null)
   const [error, setError] = useState('')
   const { statuses, setFragranceStatus, removeFragrance } = useFavorites()
+  const description = fragrance && language !== 'en'
+    ? t(
+      fragrance.year === null
+        ? 'detail.descriptionWithoutYear'
+        : 'detail.descriptionWithYear',
+      {
+        name: fragrance.name,
+        manufacturer: fragrance.manufacturer,
+        year: fragrance.year ?? '',
+      },
+    )
+    : fragrance?.description
 
   useEffect(() => {
     const controller = new AbortController()
@@ -899,7 +923,7 @@ function FragrancePage({ fragranceId }: { fragranceId: string }) {
               )}
               <span><small>{t('detail.concentration')}</small>{fragrance.concentration}</span>
             </div>
-            <p className="drawer__description">{fragrance.description}</p>
+            <p className="drawer__description">{description}</p>
             <WhenToWear fragranceId={fragrance.id} />
             <PerformanceRatings fragranceId={fragrance.id} />
             <div className="drawer__pyramid">

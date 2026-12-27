@@ -212,6 +212,16 @@ test('switches between all supported languages and remembers the selection', asy
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'bg')
   await expect(page.getByRole('heading', { name: 'Популярни аромати' })).toBeVisible()
+
+  const fragranceCard = page.locator('article').filter({ hasText: 'Noir Atelier' })
+  await fragranceCard.getByRole('button').last().click()
+  const details = page.getByRole('dialog', { name: 'Noir Atelier' })
+  await expect(details).toContainText(
+    'Noir Atelier от Maison Aurora е представен през 2021 г.',
+  )
+  await expect(details).not.toContainText(
+    'A warm composition that moves from citrus into woods.',
+  )
 })
 
 test('opens fragrance details and closes them with Escape', async ({ page }) => {
