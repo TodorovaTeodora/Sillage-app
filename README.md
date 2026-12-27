@@ -89,3 +89,29 @@ Run the Playwright API and browser tests:
 Set-Location frontend
 npm run test:e2e
 ```
+
+## Host for free
+
+The repository is configured to run the React frontend and Spring Boot API as
+one Docker web service on [Render](https://render.com/). Render supplies a free
+HTTPS subdomain such as `https://sillage-app.onrender.com`.
+
+User accounts, collections, and comments need persistent storage because a
+free Render service loses local files whenever it restarts. Create a free
+[Neon Postgres](https://neon.com/) project, then copy these values from its
+connection details:
+
+- `SPRING_DATASOURCE_URL`: the JDBC URL, for example
+  `jdbc:postgresql://host/database?sslmode=require`
+- `SPRING_DATASOURCE_USERNAME`: the database role
+- `SPRING_DATASOURCE_PASSWORD`: the database password
+
+Push the deployment files to GitHub, open the
+[Render Dashboard](https://dashboard.render.com/), choose **New > Blueprint**,
+connect this repository, and deploy its `render.yaml`. Render prompts for the
+three database values and automatically redeploys future pushes.
+
+Render's free web service sleeps after 15 minutes without traffic, so the first
+request can take about a minute. SMTP port 587 is blocked on free services; if
+password-reset email is enabled, use an email provider that supports another
+port such as 2525 and set `MAIL_PORT` accordingly.
