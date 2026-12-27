@@ -4,6 +4,8 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
+    branch: main
+    autoDeployTrigger: commit
     healthCheckPath: /
     envVars:
       - key: SPRING_DATASOURCE_URL
